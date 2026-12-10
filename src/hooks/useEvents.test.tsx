@@ -17,6 +17,7 @@ class FakeSource {
 	onopen: (() => void) | null = null;
 	onerror: (() => void) | null = null;
 	closed = false;
+	unauthorised = false;
 	private listeners = new Map<string, ((event: MessageEvent) => void)[]>();
 	constructor(public url: string) {
 		FakeSource.made.push(this);
@@ -98,6 +99,16 @@ describe("useEvents", () => {
 		const before = FakeSource.made.length;
 		act(() => vi.advanceTimersByTime(1000));
 		expect(FakeSource.made.length).toBe(before + 1);
+	});
+
+	it("stops, and says why, when the service has refused the sign-on", () => {
+		show(<Deliveries seen={[]} />);
+		latest().unauthorised = true;
+		act(() => latest().onerror!());
+		expect(screen.getByText(/the service ended the sign-on/)).toBeTruthy();
+		act(() => vi.advanceTimersByTime(60000));
+		expect(FakeSource.made).toHaveLength(1);
+		expect(latest().closed).toBe(true);
 	});
 
 	it("closes the stream and opens no other once the screen is gone", () => {

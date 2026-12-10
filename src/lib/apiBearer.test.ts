@@ -8,6 +8,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ApiClient } from "./api";
+import { FakeTimer } from "./fakeTimer";
 
 class Client extends ApiClient {
 	sessions = 0;
@@ -25,7 +26,7 @@ describe("ApiClient with a bearer token", () => {
 			return new Response(null, { status: 204 });
 		}) as typeof fetch;
 		let token = 0;
-		const client = new Client(request, "https://lir.test", async () => `t${++token}`);
+		const client = new Client(request, new FakeTimer(), "https://lir.test", async () => `t${++token}`);
 		client.setCsrf("c1");
 		await client.rename();
 		client.setCsrf(undefined);

@@ -9,8 +9,8 @@
 // consumer's Vite; nothing is published. The styles are one file, "tir-admin-ui/styles/all.css", and
 // the plugin contract is "tir-admin-ui/contract", which needs no React.
 
-export { BearerEvents, browserFetch, cookieEvents, copyText, webEntropy } from "./adapters/browser";
-export type { Entropy, Events, EventStream } from "./ports";
+export { BearerEvents, browserFetch, browserTimer, cookieEvents, copyText, webEntropy } from "./adapters/browser";
+export type { Entropy, Events, EventStream, Timer } from "./ports";
 
 export { ApiClient, ApiError, errorOf, type Versioned } from "./lib/api";
 export { when } from "./lib/format";

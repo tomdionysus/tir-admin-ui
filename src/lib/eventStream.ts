@@ -8,16 +8,21 @@
 // Server-sent events with a bearer token. The browser's EventSource cannot carry an Authorization
 // header, so the stream is read through fetch.
 
-import type { EventStream } from "../ports";
+import type { EventStream, Timer } from "../ports";
 
 export type ServerEvent = { name: string; data: string };
 
 // Splits a stream's text into events, whatever the pieces it arrives in. Comments, ids and retry
-// times are passed over: useEvents keeps its own time.
+// times are passed over: useEvents keeps its own time. It throws rather than hold more than `longest`
+// characters of one event.
 export class EventParser {
 	private _rest = "";
 	private _name = "";
 	private _data: string[] = [];
+	// The characters in _data, with one for each line's end.
+	private _held = 0;
+
+	constructor(private readonly _longest: number) {}
 
 	push(text: string): ServerEvent[] {
 		const events: ServerEvent[] = [];
@@ -29,49 +34,91 @@ export class EventParser {
 				if (this._data.length > 0) events.push({ name: this._name || "message", data: this._data.join("\n") });
 				this._name = "";
 				this._data = [];
+				this._held = 0;
 				continue;
 			}
 			const colon = line.indexOf(":");
 			const field = colon < 0 ? line : line.slice(0, colon);
 			const value = colon < 0 ? "" : line.slice(colon + 1).replace(/^ /, "");
 			if (field === "event") this._name = value;
-			if (field === "data") this._data.push(value);
+			if (field === "data") {
+				this._data.push(value);
+				this._held += value.length + 1;
+				this.check(this._held);
+			}
 		}
+		this.check(this._held + this._rest.length);
 		return events;
+	}
+
+	private check(held: number) {
+		if (held > this._longest) throw new Error(`an event longer than ${this._longest} characters`);
 	}
 }
 
-// Streams signed with the token `bearer` answers, asked for at each opening. One that ends, however
-// it ends, is an error, as it is to an EventSource.
-export function bearerStream(request: typeof fetch, bearer: () => Promise<string>): (url: string) => EventStream {
+export type BearerStreams = {
+	request: typeof fetch;
+	timer: Timer;
+	// Answers the token of the moment; asked at each opening.
+	bearer: () => Promise<string>;
+	// Told when the service answers 401.
+	onUnauthorised: () => void;
+	// The longest wait, in milliseconds, for the service to send anything at all, a comment included.
+	silence: number;
+	// The longest event, in characters.
+	longest?: number;
+};
+
+// Streams signed with a bearer token. One that ends, however it ends, is an error, as it is to an
+// EventSource; so is one that falls silent.
+export function bearerStream({ request, timer, bearer, onUnauthorised, silence, longest = 4 * 1024 * 1024 }: BearerStreams): (url: string) => EventStream {
 	return url => {
 		const stop = new AbortController();
 		const target = new EventTarget();
+		let closed = false;
 		const stream: EventStream = {
 			onopen: null,
 			onerror: null,
 			addEventListener: (name, listener) => target.addEventListener(name, event => listener(event as MessageEvent)),
-			close: () => stop.abort(),
+			close: () => {
+				closed = true;
+				stop.abort();
+			},
+		};
+
+		// The wait for a token cannot itself be stopped, so reading is raced against this.
+		const stopped = new Promise<never>((_, reject) => stop.signal.addEventListener("abort", () => reject(stop.signal.reason)));
+		let cancel = () => {};
+		const heard = () => {
+			cancel();
+			cancel = timer.after(silence, () => stop.abort());
 		};
 
 		const read = async () => {
 			const headers = { Accept: "text/event-stream", Authorization: `Bearer ${await bearer()}` };
 			const answer = await request(url, { headers, credentials: "omit", cache: "no-store", signal: stop.signal });
-			if (!answer.ok || !answer.body || !answer.headers.get("content-type")?.startsWith("text/event-stream")) {
-				await answer.body?.cancel();
-				return;
+			if (answer.status === 401) {
+				stream.unauthorised = true;
+				onUnauthorised();
 			}
+			if (!answer.ok || !answer.body || !answer.headers.get("content-type")?.startsWith("text/event-stream")) return;
+			heard();
 			stream.onopen?.(new Event("open"));
-			const parser = new EventParser();
+			const parser = new EventParser(longest);
 			const reader = answer.body.pipeThrough(new TextDecoderStream()).getReader();
 			for (let piece = await reader.read(); !piece.done; piece = await reader.read()) {
+				heard();
 				for (const { name, data } of parser.push(piece.value)) target.dispatchEvent(new MessageEvent(name, { data }));
 			}
 		};
-		read()
+		heard();
+		Promise.race([read(), stopped])
 			.catch(() => {})
 			.then(() => {
-				if (!stop.signal.aborted) stream.onerror?.(new Event("error"));
+				cancel();
+				// Whatever ended it, nothing more of the answer is read.
+				stop.abort();
+				if (!closed) stream.onerror?.(new Event("error"));
 			});
 		return stream;
 	};

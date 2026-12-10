@@ -14,13 +14,19 @@ export type EventStream = {
 	onerror: ((event: Event) => void) | null;
 	addEventListener(name: string, listener: (event: MessageEvent) => void): void;
 	close(): void;
+	// True once the service has refused the sign-on (401): opening the stream again will not help. An
+	// EventSource cannot tell, and has none.
+	unauthorised?: boolean;
 };
 
-// Server-sent events, and the wait before a dropped stream is opened again.
-export interface Events {
-	open(url: string): EventStream;
+export interface Timer {
 	// Runs `run` once, `milliseconds` from now, unless the function it answers is called first.
 	after(milliseconds: number, run: () => void): () => void;
+}
+
+// Server-sent events, and the wait before a dropped stream is opened again.
+export interface Events extends Timer {
+	open(url: string): EventStream;
 	// From 0 to 1, for jitter.
 	chance(): number;
 }
