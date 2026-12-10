@@ -25,6 +25,12 @@ npm run check      # types, the source rules, and the tests in a real browser
 
 The tests need Playwright's Chromium once: `npx playwright install chromium`.
 
+## Project map
+
+[`LLMS.yaml`](LLMS.yaml) describes this project for people and for AI agents:
+what it is, how to integrate with it, the standards it follows and where the
+documentation is.
+
 ## Licence
 
 GPLv3. See [LICENSE](LICENSE).

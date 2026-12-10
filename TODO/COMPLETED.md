@@ -9,3 +9,18 @@ shell; the plugin contract, from the console; and everything the browser gives i
 source rule that found eight breaches first.
 
 Gate: types clean, 47 of 47 tests (17 of them the source rules, 30 in headless Chromium), `npm audit` clean. Not proved: any browser but Chromium, and use by a real service.
+
+## 2026-12-10: bounds, and the end of a sign-on
+
+Found by the Tir Admin session's reading and this one's, before any service used the library. A bearer
+stream answered 401 was opened again for ever and nobody was told: now the UI's root is told, and it is
+not opened again. An API 401 whose answer was not JSON was not told either. An event, a silence and a
+request had no limit: now 4 Mi characters, 60 seconds and 30 seconds. Lir, whose keep-alive comment
+comes every 15 seconds and which drops a reader 4 MiB behind, is within them by its documents; no real
+service has been tried. The plugin contract did not change.
+
+Gate: types clean, 57 of 57 tests, the ten new ones seen to fail or not compile first.
+
+## 2026-12-10: `LLMS.yaml`
+
+Valid against the released schema; every path in it exists.
