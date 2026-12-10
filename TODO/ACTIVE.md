@@ -2,17 +2,14 @@
 
 ## Resume here
 
-0.1.0 is being released, locally: there is no remote, and nothing is pushed. The maintainer approved
-the first commit, the four fixes before the tag, and going through to the tag (2026-12-10).
+0.1.0 is tagged on `main`, locally: there is no remote, and nothing is pushed.
 
 Next, in order:
 
-1. Waiting on Lir Development Cluster, asked on 2026-12-10 to read `LLMS.yaml` before the tag, by the
-   standing order. Make what corrections it asks for, and validate the file again.
-2. Merge `develop` to `main` and tag 0.1.0.
-3. Tell the Tir Admin session, which waits for the tag and has the new signatures. The console then takes the contract and the styles from the tag, and
-   its fixture service uses the components in the embedded shell. That is the first real use, and may
-   find things to change here.
+1. The Tir Admin session moves the console to the tag: the contract and the styles, then its fixture
+   service with the components in the embedded shell. That is the first real use. Fix here what it
+   finds; each fix is a new tag.
+2. When a service uses the library, take "No service uses it yet" out of `LLMS.yaml`.
 
 Tell the Tir Admin session before any change to the contract: the console depends on its shape.
 
@@ -42,7 +39,7 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
 
 - A remote for this repository: none is decided. The console's is public on GitHub. `LLMS.yaml` gives no
   `project.repository` until there is one.
-
+- No document lists the component API; `src/index.ts` stands in for one.
 - Lugh's copy (`lugh/lugh/ui`) still exists and is what Lugh and its dependants use. Each moves when
   the maintainer says so to its session; until then a fix made there is not here.
 - Not tried: whether a consumer that links the package by path gets two copies of React or React
