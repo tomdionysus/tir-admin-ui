@@ -2,13 +2,14 @@
 
 ## Resume here
 
-0.1.0 is tagged on `main`, locally: there is no remote, and nothing is pushed.
+0.1.0 is public at https://github.com/tomdionysus/tir-admin-ui: `main`, `develop` and the tag. `develop`
+has additions to the documents since the tag, and no change to the code.
 
 Next, in order:
 
-1. The Tir Admin session moves the console to the tag: the contract and the styles, then its fixture
-   service with the components in the embedded shell. That is the first real use. Fix here what it
-   finds; each fix is a new tag.
+1. The Tir Admin session moves the console to the tag on GitHub, then its fixture service with the
+   components in the embedded shell. That is the first real use. Fix here what it finds; each fix is a
+   new tag, and the maintainer is asked before one is cut or pushed.
 2. When a service uses the library, take "No service uses it yet" out of `LLMS.yaml`.
 
 Tell the Tir Admin session before any change to the contract: the console depends on its shape.
@@ -22,6 +23,10 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
 - **The tagline "The Administration Component Library", and Node 24** (the maintainer, 2026-12-10).
 - **Fix the 401s, the limits and the deadlines before 0.1.0** (the maintainer, 2026-12-10). Reason: the
   console pins the tag, so each later fix costs a new one.
+- **Public on GitHub, with the history cleaned first** (the maintainer, 2026-12-10). Reason: the console
+  is public and cannot be built from GitHub without this library. Two early commits of this plan named a
+  path on the maintainer's machine, so the commits were rewritten before the first push: ids noted
+  before then are no longer valid. The tagged files did not change.
 - Taken while fixing them (this session, 2026-12-10; the maintainer may overrule them):
   - 30 seconds for a request, 60 for a silent stream, 4 Mi characters for an event. Reason: Lir sends a
     comment every 15 seconds and drops a reader 4 MiB behind.
@@ -37,13 +42,12 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
 
 ## Open
 
-- A remote for this repository: none is decided. The console's is public on GitHub. `LLMS.yaml` gives no
-  `project.repository` until there is one.
+- `onUnauthorised` is not told which `acr` a 401 asks for, so a plugin cannot pass it on. It matters
+  only if the stack takes RFC 9470. Found by the Tir Admin session by reading, not by a fault.
 - No document lists the component API; `src/index.ts` stands in for one.
 - Lugh's copy (`lugh/lugh/ui`) still exists and is what Lugh and its dependants use. Each moves when
   the maintainer says so to its session; until then a fix made there is not here.
-- Not tried: whether a consumer that links the package by path gets two copies of React or React
-  Router, and whether `resolve.dedupe` in its Vite answers that. The console's first use will show it;
-  `docs/using.md` then says what is needed.
 - The other projects' admin UIs have not been surveyed for common pieces. Only Lugh's has moved here.
-- Louhi's and Mimir's event streams have not been checked against the 60 seconds of silence.
+- No service but Lir documents an event stream, and the code of Louhi, Mimir and the others has none
+  yet (looked for on 2026-12-10). One that adds a stream sends a comment more often than every 60
+  seconds.

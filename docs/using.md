@@ -26,6 +26,24 @@ Make `api` and `events` once, at the root. Another `events` object opens every s
 
 `useEvents` takes the stream's whole address. In a plugin that begins with `host.apiBase`.
 
+## One React
+
+A project depends on the repository at a tag, and then has one copy of React:
+
+```json
+"tir-admin-ui": "github:tomdionysus/tir-admin-ui#0.1.0"
+```
+
+One that links it by file
+path names the shared packages in its Vite configuration:
+
+```ts
+resolve: { dedupe: ["react", "react-dom", "react-router"] }
+```
+
+Without it the library's files look for React from where the library is: they bring in a second copy
+when its own packages are installed there, and the build fails when they are not.
+
 ## Limits
 
 - A request is given up after 30 seconds, as an `ApiError` with the code `timeout`. The client's last
@@ -53,6 +71,10 @@ Set the client's `onUnauthorised` to call `host.reauthenticate()`, as `BearerEve
 
 The embedded shell draws the sections and the status. The console's bar has the wordmark, the account
 and the way out. It fills the height of what holds it.
+
+The service is on another origin than the console, so it answers CORS for what the client sends and
+reads: the headers `Authorization`, `Content-Type` and `If-Match`, every method its API uses, and
+`ETag` exposed. Without the last, a versioned change is sent with an empty `If-Match`.
 
 ## Roboto
 
