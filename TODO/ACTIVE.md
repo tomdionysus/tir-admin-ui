@@ -6,14 +6,19 @@
 
 Next, in order:
 
-1. The Tir Admin session moves the console from 0.1.0 to 0.1.1, which mends what its first use found.
-   Fix here what it finds next; each fix is a new tag, and the maintainer is asked before one is cut or
-   pushed.
-2. When a service uses the library, take "No service uses it yet" out of `LLMS.yaml`.
+1. The console uses 0.1.1, and its browser tests hold the three fixes. Fix here what it finds next;
+   each fix is a new tag, and the maintainer is asked before one is cut or pushed.
+2. When a service uses the library, take "No service does yet" out of `LLMS.yaml`.
 
 Tell the Tir Admin session before any change to the contract: the console depends on its shape.
 
 The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design in its `docs/`.
+
+## Standing orders
+
+- **Before any release, `LLMS.yaml` is updated and rationalised** (the maintainer, 2026-12-10): no tag,
+  patch releases included, until it is done. `CONTRIBUTING.md` says what that means. From the tag after
+  0.1.1.
 
 ## Decisions
 

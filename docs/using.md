@@ -34,6 +34,13 @@ A project depends on the repository at a tag, and then has one copy of React:
 "tir-admin-ui": "github:tomdionysus/tir-admin-ui#0.1.1"
 ```
 
+To move to another tag, name it to npm. After only an edit of `package.json`, `npm install` keeps the
+commit in the lock file and does not say so (seen with npm 11.9.0):
+
+```sh
+npm install --save-exact github:tomdionysus/tir-admin-ui#0.1.1
+```
+
 One that links it by file
 path names the shared packages in its Vite configuration:
 

@@ -2,6 +2,10 @@
 
 Work on `develop`; `main` changes only by merging. Releases are tagged `x.y.z`.
 
+No release is tagged, a patch included, until `LLMS.yaml` has been read whole against what is being
+released, corrected, cut to what it needs, and validated. It names another project only if that
+project's repository is public.
+
 Before a change is offered, `npm run check` passes: types, the source rules, and the browser tests.
 
 ## The rules
