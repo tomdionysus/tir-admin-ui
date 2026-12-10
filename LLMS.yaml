@@ -26,6 +26,8 @@ project:
   kind: library
   status: alpha
   repository: https://github.com/tomdionysus/tir-admin-ui
+  manifest: https://raw.githubusercontent.com/tomdionysus/tir-admin-ui/HEAD/LLMS.yaml
+  checked_against: "0.1.3"
   license: GPL-3.0-only
   intent:
     goals:
@@ -48,7 +50,7 @@ project:
     environment:
       - A web browser. The tests run in headless Chromium, and no other browser has been proved.
     assumptions:
-      - The consumer takes it from the repository at a tag, and compiles the TypeScript and CSS source with Vite.
+      - The consumer takes it from the repository at a tag, and compiles the TypeScript and CSS source with Vite 7 or 8.
       - The page declares the Roboto font, which the library names and does not carry.
     constraints:
       - The Tir Admin console uses it. No service does yet.
@@ -66,6 +68,7 @@ stack:
       description: The directory and identity provider. The library has the browser's part of signing in by it.
       relationship: interoperates-with
       repository: https://github.com/tomdionysus/lugh
+      manifest: https://raw.githubusercontent.com/tomdionysus/lugh/HEAD/LLMS.yaml
 
 integration:
   - name: Standalone admin UI

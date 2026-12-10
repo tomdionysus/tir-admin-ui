@@ -6,7 +6,8 @@
 //
 
 // The rules the source is held to, as functions over text so that each is proved on a planted
-// breach: every file says whose it is, and nothing but the adapters touches what is outside the
+// breach: every file says whose it is, one with JSX
+// says how it is compiled, and nothing but the adapters touches what is outside the
 // library.
 
 export const HEADER = `//
@@ -24,6 +25,14 @@ export function headerMissing(path: string, text: string): boolean {
 		.map(line => ` *${line.slice(2)}`)
 		.join("\n");
 	return !text.startsWith(`/*\n${body}\n */\n`);
+}
+
+// A consumer's Vite 7 compiles the library without the JSX setting of any tsconfig, and its screens then
+// look for a global React. Each file that has JSX therefore names the runtime itself, for every compiler.
+export const RUNTIME = "/** @jsxRuntime automatic */";
+
+export function runtimeMissing(path: string, text: string): boolean {
+	return path.endsWith(".tsx") && !text.startsWith(`${HEADER}\n${RUNTIME}\n`);
 }
 
 const OUTSIDE: [string, RegExp][] = [

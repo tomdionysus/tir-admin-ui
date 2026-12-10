@@ -2,14 +2,15 @@
 
 ## Resume here
 
-0.1.2 is public at https://github.com/tomdionysus/tir-admin-ui: `main`, `develop` and the tags. The
+0.1.3 is public at https://github.com/tomdionysus/tir-admin-ui: `main`, `develop` and the tags. The
 forge holds the same (the remote `forge`; compared on 2026-12-10).
 
 Next, in order:
 
-1. The console and Lugh's plugin take 0.1.2 for the step-up `acr`; each has its own session. Fix here
-   what they find next; each fix is a new tag, and the maintainer is asked before one is cut or pushed.
+1. The console uses 0.1.2 and Lugh's plugin is being built on the library, each in its own session. Fix
+   here what they find next; each fix is a new tag, and the maintainer is asked before one is cut or pushed.
 2. When a service uses the library, take "No service does yet" out of `LLMS.yaml`.
+3. When the console has its `LLMS.yaml` on GitHub's default branch, give its `manifest` in this one.
 
 Tell the Tir Admin session before any change to the contract: the console depends on its shape.
 
@@ -56,7 +57,8 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
 ## Open
 
 - A step-up challenge's `max_age` (RFC 9470) is not passed on: `reauthenticate` has no place for it.
-  Nothing in the stack is known to send one.
+  Left out on purpose: Lugh's planned challenge has none, and the Tir Admin session will say if that
+  changes.
 - No document lists the component API; `src/index.ts` stands in for one.
 - Lugh's copy (`lugh/lugh/ui`) still exists and is what Lugh and its dependants use. Each moves when
   the maintainer says so to its session; until then a fix made there is not here.
