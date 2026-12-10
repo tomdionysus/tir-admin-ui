@@ -60,6 +60,7 @@ stack:
     - name: Tir Admin
       description: The console that loads each service's admin screens as plugins.
       relationship: foundation-of
+      repository: https://github.com/tomdionysus/tir-admin
     - name: Lugh
       description: The directory and identity provider. The library has the browser's part of signing in by it.
       relationship: interoperates-with
