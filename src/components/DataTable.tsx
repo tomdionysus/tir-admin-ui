@@ -7,7 +7,7 @@
 
 /** @jsxRuntime automatic */
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 
 export type Column<Row> = {
 	key: string;
@@ -72,6 +72,19 @@ export function DataTable<Row>({
 		return out;
 	}, [rows, filter, filterText, sort, columns]);
 
+	// What makes a row open: a click on it, or Enter while the row itself has the focus. A link, a button
+	// or a field in the row keeps its own clicks and keys.
+	const opening = (row: Row, open: (row: Row) => void) => ({
+		className: "link",
+		tabIndex: 0,
+		onClick: (e: MouseEvent) => {
+			if (!(e.target as Element).closest("a, button, input, select, textarea, label")) open(row);
+		},
+		onKeyDown: (e: KeyboardEvent) => {
+			if (e.key === "Enter" && e.target === e.currentTarget) open(row);
+		},
+	});
+
 	const sortOn = (key: string) => setSort(sort?.key === key ? { key, descending: !sort.descending } : { key, descending: false });
 
 	return (
@@ -95,7 +108,7 @@ export function DataTable<Row>({
 				</thead>
 				<tbody>
 					{shown.map(row => (
-						<tr key={rowKey(row)} className={onRowClick ? "link" : undefined} onClick={onRowClick ? () => onRowClick(row) : undefined}>
+						<tr key={rowKey(row)} {...(onRowClick && opening(row, onRowClick))}>
 							{columns.map(column => (
 								<td key={column.key}>{column.render ? column.render(row) : String((row as Record<string, unknown>)[column.key] ?? "")}</td>
 							))}

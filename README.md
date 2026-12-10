@@ -11,7 +11,8 @@ run-time dependency of its own; `react`, `react-dom` and `react-router` are the 
 
 ## Using it
 
-How to wire it in both modes: [docs/using.md](docs/using.md). For a UI that uses `@lugh/admin-ui`:
+How to wire it in both modes: [docs/using.md](docs/using.md). What it has:
+[docs/components.md](docs/components.md). For a UI that uses `@lugh/admin-ui`:
 [docs/moving-from-lugh-admin-ui.md](docs/moving-from-lugh-admin-ui.md).
 
 ## Working on it

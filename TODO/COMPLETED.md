@@ -62,8 +62,22 @@ typecheck passed. Each file with JSX now names the runtime itself, and the sourc
 
 Proved with a throwaway consumer that installs the library: one component rendered from a build and
 from the development server's copy. 0.1.2 fails under Vite 7.3.8; this passes under 7.3.8 and 8.4.2,
-with no setting. Not tried: Vitest 4, where Lugh saw it too.
+with no setting. Lugh's session then took the tag and removed its own setting: its tests, page and
+plugin build on Vite 7.3.8 and Vitest 4.1.12.
 
 `LLMS.yaml` follows its format's 0.7.0, and the format's checker passes it.
 
 Gate: types clean, 69 of 69 tests, the new rule seen to fail first.
+
+## 2026-12-10: 0.1.4, late answers and table rows
+
+Found by reading the source while writing `docs/components.md`, which says what the library has.
+
+- `useLoad` and `useCursorPages` showed whichever answer came last, so a slow answer to an old question
+  replaced the newer one. Only the answer to the last question counts now, errors included.
+- A `DataTable` row that opens could not be reached by keyboard. It takes the focus, and Enter opens it.
+- A click on a button in such a row opened the row as well. A link, a button or a field in the row now
+  keeps its own clicks.
+
+Gate: types clean, 75 of 75 tests, five of the six new ones seen to fail first; the sixth holds that a
+row which opens nothing takes no focus.

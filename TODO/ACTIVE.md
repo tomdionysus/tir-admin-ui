@@ -2,14 +2,14 @@
 
 ## Resume here
 
-0.1.3 is public at https://github.com/tomdionysus/tir-admin-ui: `main`, `develop` and the tags. The
+0.1.4 is public at https://github.com/tomdionysus/tir-admin-ui: `main`, `develop` and the tags. The
 forge holds the same (the remote `forge`; compared on 2026-12-10).
 
 Next, in order:
 
-1. The console uses 0.1.2 and Lugh's plugin is being built on the library, each in its own session. Fix
-   here what they find next; each fix is a new tag, and the maintainer is asked before one is cut or pushed.
-2. When a service uses the library, take "No service does yet" out of `LLMS.yaml`.
+1. The console uses 0.1.2, and Lugh's dashboard and plugin 0.1.3, not yet public. Fix here what they
+   find next; each fix is a new tag, and the maintainer is asked before one is cut or pushed.
+2. When a service that uses the library is public, take "No service does yet" out of `LLMS.yaml`.
 3. When the console has its `LLMS.yaml` on GitHub's default branch, give its `manifest` in this one.
 
 Tell the Tir Admin session before any change to the contract: the console depends on its shape.
@@ -46,6 +46,8 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
   session, 2026-12-10, as the stack takes RFC 9470). Reason: the console hands it to Lugh, which knows
   the levels. A header that cannot be read to its end counts as a plain 401. The contract's number
   stays 1: only a comment in it changed.
+- **The library names its JSX runtime in each file** (this session, 2026-12-10). Reason: the alternative
+  was a setting in every service on Vite 7, and its absence shows only when the page runs.
 - Taken while building (the session, 2026-12-10; the maintainer may overrule them):
   - Nothing has the browser as a default argument, which breaks calls written for `@lugh/admin-ui`.
     Reason: the inversion-of-control rule; `docs/moving-from-lugh-admin-ui.md` lists each change.
@@ -59,7 +61,6 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
 - A step-up challenge's `max_age` (RFC 9470) is not passed on: `reauthenticate` has no place for it.
   Left out on purpose: Lugh's planned challenge has none, and the Tir Admin session will say if that
   changes.
-- No document lists the component API; `src/index.ts` stands in for one.
 - Lugh's copy (`lugh/lugh/ui`) still exists and is what Lugh and its dependants use. Each moves when
   the maintainer says so to its session; until then a fix made there is not here.
 - The other projects' admin UIs have not been surveyed for common pieces. Only Lugh's has moved here.
