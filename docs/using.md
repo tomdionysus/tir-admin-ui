@@ -31,7 +31,7 @@ Make `api` and `events` once, at the root. Another `events` object opens every s
 A project depends on the repository at a tag, and then has one copy of React:
 
 ```json
-"tir-admin-ui": "github:tomdionysus/tir-admin-ui#0.1.0"
+"tir-admin-ui": "github:tomdionysus/tir-admin-ui#0.1.1"
 ```
 
 One that links it by file

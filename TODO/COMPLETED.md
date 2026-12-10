@@ -29,3 +29,15 @@ before the tag and asked for no change.
 ## 2026-12-10: 0.1.0
 
 The first release, tagged on `main`, locally. Gate: types clean, 57 of 57 tests.
+
+## 2026-12-10: 0.1.1, what the console's first use found
+
+The Tir Admin session ran 0.1.0 from GitHub with two fixture services, embedded and standalone, and
+it worked. Three faults, none of which stopped it: the embedded shell drew a second banner beside the
+console's; its sections stood out of line with the page below; and the source did not compile under a
+consumer's `erasableSyntaxOnly`. All are mended, and `tsconfig.json` now holds the source to that
+option, `exactOptionalPropertyTypes` and `noPropertyAccessFromIndexSignature`. The contract did not
+change.
+
+Gate: types clean, 61 of 61 tests, the four new ones seen to fail first. Not proved: a real service,
+Firefox, Safari, and tables, dialogs and forms in the console.

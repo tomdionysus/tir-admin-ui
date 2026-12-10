@@ -16,13 +16,16 @@ export type ServerEvent = { name: string; data: string };
 // times are passed over: useEvents keeps its own time. It throws rather than hold more than `longest`
 // characters of one event.
 export class EventParser {
+	private readonly _longest: number;
 	private _rest = "";
 	private _name = "";
 	private _data: string[] = [];
 	// The characters in _data, with one for each line's end.
 	private _held = 0;
 
-	constructor(private readonly _longest: number) {}
+	constructor(longest: number) {
+		this._longest = longest;
+	}
 
 	push(text: string): ServerEvent[] {
 		const events: ServerEvent[] = [];

@@ -2,14 +2,13 @@
 
 ## Resume here
 
-0.1.0 is public at https://github.com/tomdionysus/tir-admin-ui: `main`, `develop` and the tag. `develop`
-has additions to the documents since the tag, and no change to the code.
+0.1.1 is public at https://github.com/tomdionysus/tir-admin-ui: `main`, `develop` and the tags.
 
 Next, in order:
 
-1. The Tir Admin session moves the console to the tag on GitHub, then its fixture service with the
-   components in the embedded shell. That is the first real use. Fix here what it finds; each fix is a
-   new tag, and the maintainer is asked before one is cut or pushed.
+1. The Tir Admin session moves the console from 0.1.0 to 0.1.1, which mends what its first use found.
+   Fix here what it finds next; each fix is a new tag, and the maintainer is asked before one is cut or
+   pushed.
 2. When a service uses the library, take "No service uses it yet" out of `LLMS.yaml`.
 
 Tell the Tir Admin session before any change to the contract: the console depends on its shape.

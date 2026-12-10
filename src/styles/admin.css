@@ -37,6 +37,9 @@
      did not like the answer". */
   --unknown: #3a72b0;
 
+  /* The widest a page is. */
+  --page: 1100px;
+
   --bar-row: 32px;
   --bar-pad: 10px;
 
@@ -138,7 +141,7 @@ p {
    Shared by every screen: a page of panels, tables of records, and forms in the panels. */
 
 .page {
-  max-width: 1100px;
+  max-width: var(--page);
   margin: 0 auto;
   padding: 8px 0 32px;
   display: flex;
