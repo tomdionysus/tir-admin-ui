@@ -8,6 +8,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { ApiClient, ApiError } from "./api";
+import { FakeTimer } from "./fakeTimer";
 
 // A service, as a test says it answers, and what was asked of it.
 function service(answers: Record<string, () => Response>) {
@@ -39,13 +40,13 @@ class Louhi extends ApiClient {
 describe("ApiClient", () => {
 	it("puts every path under its base", async () => {
 		const { fetcher, asked } = service({ "GET /admin/api/status": json({ state: "up" }) });
-		expect((await new Louhi(fetcher, "/admin").status()).state).toBe("up");
+		expect((await new Louhi(fetcher, new FakeTimer(), "/admin").status()).state).toBe("up");
 		expect(asked[0].url).toBe("/admin/api/status");
 	});
 
 	it("reads the session for a CSRF token before the first change, and sends it with each change only", async () => {
 		const { fetcher, asked } = service({ "GET /api/status": json({ state: "up" }), "POST /api/restart": () => new Response(null, { status: 204 }) });
-		const louhi = new Louhi(fetcher);
+		const louhi = new Louhi(fetcher, new FakeTimer());
 		await louhi.restart();
 		await louhi.restart();
 		await louhi.status();
@@ -59,7 +60,7 @@ describe("ApiClient", () => {
 			"POST /api/restart": json({ error: { code: "unauthorized", message: "signed out" } }, 401),
 			"GET /api/status": json({ error: { code: "phr_required", message: "a passkey is needed" } }, 403),
 		});
-		const louhi = new Louhi(fetcher);
+		const louhi = new Louhi(fetcher, new FakeTimer());
 		const ended = vi.fn();
 		const forbidden = vi.fn();
 		louhi.onUnauthorised = ended;
@@ -76,8 +77,55 @@ describe("ApiClient", () => {
 
 	it("refuses an answer that is not JSON, naming the URL", async () => {
 		const { fetcher } = service({ "GET /api/status": () => new Response("<html>a proxy's page</html>", { status: 502, headers: { "content-type": "text/html" } }) });
-		const refused = await new Louhi(fetcher).status().catch(e => e);
+		const refused = await new Louhi(fetcher, new FakeTimer()).status().catch(e => e);
 		expect(refused.code).toBe("not_json");
 		expect(refused.message).toContain("/api/status");
+	});
+
+	it("says so on a 401 whose answer is not JSON", async () => {
+		const bare = () => new Response(null, { status: 401 });
+		const broken = () => new Response("{", { status: 401, headers: { "content-type": "application/json" } });
+		for (const answer of [bare, broken]) {
+			const louhi = new Louhi(service({ "GET /api/status": answer }).fetcher, new FakeTimer());
+			const ended = vi.fn();
+			louhi.onUnauthorised = ended;
+			await expect(louhi.status()).rejects.toThrow();
+			expect(ended).toHaveBeenCalledTimes(1);
+		}
+	});
+
+	it("gives up at its deadline, on the token, the answer or the answer's body", async () => {
+		const never = () => new Promise<never>(() => {});
+		const endless = async () => new Response(new ReadableStream(), { headers: { "content-type": "application/json" } });
+		const ways: [typeof fetch, (() => Promise<string>)?][] = [[never as typeof fetch], [endless as typeof fetch], [endless as typeof fetch, never]];
+		for (const [request, bearer] of ways) {
+			const timer = new FakeTimer();
+			const asked = new Louhi(request, timer, "", bearer, 5000).status().catch(e => e);
+			timer.step(4999);
+			expect(timer.waiting).toBe(1);
+			timer.step(1);
+			const late = await asked;
+			expect(late).toBeInstanceOf(ApiError);
+			expect([late.status, late.code]).toEqual([0, "timeout"]);
+			expect(late.message).toContain("/api/status");
+		}
+	});
+
+	it("ends the request it gave up on, and leaves no wait behind one that was answered", async () => {
+		const signals: (AbortSignal | null | undefined)[] = [];
+		const silent = ((_url: RequestInfo | URL, init?: RequestInit) => {
+			signals.push(init?.signal);
+			return new Promise<never>(() => {});
+		}) as typeof fetch;
+		const timer = new FakeTimer();
+		const asked = new Louhi(silent, timer).status().catch(e => e);
+		await vi.waitFor(() => expect(signals).toHaveLength(1));
+		timer.step(30000);
+		await asked;
+		expect(signals[0]?.aborted).toBe(true);
+
+		const { fetcher } = service({ "GET /api/status": json({ state: "up" }) });
+		await new Louhi(fetcher, timer).status();
+		expect(timer.waiting).toBe(0);
 	});
 });

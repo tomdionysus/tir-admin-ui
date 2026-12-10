@@ -24,7 +24,8 @@ export type EventsOptions = {
 
 // A service's server-sent events (Lir's deliveries, Louhi's container states): each event's data, as
 // JSON, to `onEvent`, and whether the stream is up. A dropped stream is opened again after a back-off
-// with jitter, never given up; the browser's own retry is not relied on, as it does not back off.
+// with jitter, never given up unless the service has refused the sign-on; the browser's own retry is
+// not relied on, as it does not back off.
 export function useEvents<T = unknown>(url: string | undefined, onEvent: (data: T, event: string) => void, options: EventsOptions = {}) {
 	const { events = ["message"], shortest = 1000, longest = 30000 } = options;
 	const source = useContext(EventsContext);
@@ -63,6 +64,10 @@ export function useEvents<T = unknown>(url: string | undefined, onEvent: (data: 
 				stream?.close();
 				setConnected(false);
 				if (closed) return;
+				if (stream?.unauthorised) {
+					setError("the service ended the sign-on");
+					return;
+				}
 				// Half the back-off, plus jitter over the other half, so many UIs a restart dropped do not
 				// all come back at once.
 				const delay = Math.round(wait / 2 + source.chance() * (wait / 2));

@@ -13,6 +13,11 @@
 //
 // Given `bearer`, as a plugin in the console is, it signs each request with the token that answers
 // instead: the service is then on another origin, and neither a cookie nor a CSRF token is sent.
+//
+// A request not answered in full within `deadline` milliseconds is given up, as an ApiError of status
+// 0 and code "timeout". The service may still have made the change it asked for.
+
+import type { Timer } from "../ports";
 
 export type Versioned<T> = { value: T; etag: string };
 
@@ -43,8 +48,10 @@ export class ApiClient {
 
 	constructor(
 		private readonly _fetch: typeof fetch,
+		private readonly _timer: Timer,
 		protected readonly base: string = "",
 		private readonly _bearer?: () => Promise<string>,
+		private readonly _deadline: number = 30000,
 	) {}
 
 	// The session's CSRF token, as the service gave it; undefined when it has ended.
@@ -68,15 +75,37 @@ export class ApiClient {
 	// One request: JSON both ways, the service's error shape ({ error: { code, message } }) as an
 	// ApiError, 204 as no value.
 	protected async send<T>(method: string, path: string, body?: unknown, etag?: string): Promise<Versioned<T>> {
+		const stop = new AbortController();
+		let cancel = () => {};
+		// The wait for a token cannot itself be stopped, so the request is raced against this.
+		const late = new Promise<never>((_, reject) => {
+			cancel = this._timer.after(this._deadline, () => {
+				reject(new ApiError(0, "timeout", `${this.base + path} did not answer within ${this._deadline / 1000} s`));
+				stop.abort();
+			});
+		});
+		try {
+			return await Promise.race([this._exchange<T>(stop.signal, method, path, body, etag), late]);
+		} finally {
+			cancel();
+		}
+	}
+
+	private async _exchange<T>(signal: AbortSignal, method: string, path: string, body?: unknown, etag?: string): Promise<Versioned<T>> {
 		const headers: Record<string, string> = { Accept: "application/json" };
 		if (body !== undefined) headers["Content-Type"] = "application/json";
 		if (this._bearer) headers.Authorization = `Bearer ${await this._bearer()}`;
 		else if (method !== "GET" && method !== "HEAD" && this._csrf) headers["X-CSRF-Token"] = this._csrf;
 		if (etag !== undefined) headers["If-Match"] = etag;
 		const url = this.base + path;
-		const response = await this._fetch(url, { method, credentials: this._bearer ? "omit" : "same-origin", headers, body: json(body) });
+		const response = await this._fetch(url, { method, credentials: this._bearer ? "omit" : "same-origin", headers, body: json(body), signal });
 		const version = response.headers.get("etag") ?? "";
 
+		// Before the body is read: a 401 ends the session whatever comes with it.
+		if (response.status === 401) {
+			this._csrf = undefined;
+			this.onUnauthorised();
+		}
 		if (response.status === 204) return { value: undefined as T, etag: version };
 
 		// The service answers JSON on every API path; anything else is not the service.
@@ -86,10 +115,6 @@ export class ApiClient {
 		const parsed = await response.json();
 		if (!response.ok) {
 			const code: string = parsed?.error?.code ?? "unknown";
-			if (response.status === 401) {
-				this._csrf = undefined;
-				this.onUnauthorised();
-			}
 			if (response.status === 403) this.onForbidden(code);
 			throw new ApiError(response.status, code, parsed?.error?.message ?? response.statusText);
 		}

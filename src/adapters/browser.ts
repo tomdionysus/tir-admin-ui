@@ -9,29 +9,31 @@
 // UI's composition root uses these.
 
 import { bearerStream } from "../lib/eventStream";
-import type { Entropy, Events } from "../ports";
+import type { Entropy, Events, Timer } from "../ports";
 
 export const browserFetch: typeof fetch = (...args) => fetch(...args);
 
-const waiting = {
-	after(milliseconds: number, run: () => void) {
+export const browserTimer: Timer = {
+	after(milliseconds, run) {
 		const timer = setTimeout(run, milliseconds);
 		return () => clearTimeout(timer);
 	},
-	chance: () => Math.random(),
 };
 
-// Streams of the page's own origin, with its session cookie: for a service's standalone UI.
-export const cookieEvents: Events = { ...waiting, open: url => new EventSource(url) };
+const chance = () => Math.random();
 
-// Streams signed with a token: for a plugin, whose service is on another origin.
+// Streams of the page's own origin, with its session cookie: for a service's standalone UI.
+export const cookieEvents: Events = { after: browserTimer.after, chance, open: url => new EventSource(url) };
+
+// Streams signed with a token: for a plugin, whose service is on another origin. `onUnauthorised` is
+// told when the service answers 401; `silence` is the longest wait for it to send anything.
 export class BearerEvents implements Events {
-	readonly after = waiting.after;
-	readonly chance = waiting.chance;
+	readonly after = browserTimer.after;
+	readonly chance = chance;
 	readonly open: Events["open"];
 
-	constructor(bearer: () => Promise<string>) {
-		this.open = bearerStream(browserFetch, bearer);
+	constructor(bearer: () => Promise<string>, onUnauthorised: () => void, silence = 60000) {
+		this.open = bearerStream({ request: browserFetch, timer: browserTimer, bearer, onUnauthorised, silence });
 	}
 }
 

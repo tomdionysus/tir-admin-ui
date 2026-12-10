@@ -5,9 +5,9 @@ source, and hands them down.
 
 | | Standalone | Plugin |
 | --- | --- | --- |
-| Requests | `new Api(browserFetch)` | `new Api(browserFetch, host.apiBase, () => host.accessToken())` |
+| Requests | `new Api(browserFetch, browserTimer)` | `new Api(browserFetch, browserTimer, host.apiBase, () => host.accessToken())` |
 | Signed by | session cookie and CSRF token | bearer token |
-| Events | `cookieEvents` | `new BearerEvents(() => host.accessToken())` |
+| Events | `cookieEvents` | `new BearerEvents(() => host.accessToken(), () => host.reauthenticate())` |
 | Shell | `<AdminShell ...>` | `<AdminShell embedded ...>` |
 | Styles | `import "tir-admin-ui/styles/all.css"` | `import styles from "tir-admin-ui/styles/all.css?inline"` |
 
@@ -26,6 +26,18 @@ Make `api` and `events` once, at the root. Another `events` object opens every s
 
 `useEvents` takes the stream's whole address. In a plugin that begins with `host.apiBase`.
 
+## Limits
+
+- A request is given up after 30 seconds, as an `ApiError` with the code `timeout`. The client's last
+  argument changes it. A change given up on may still have been made.
+- A bearer stream that sends nothing for 60 seconds is dropped and opened again, so a service sends a
+  comment on a quiet stream more often than that. `BearerEvents`' last argument changes it.
+- A bearer stream's event is at most 4 Mi characters. A longer one drops the stream.
+- A bearer stream answered 401 is not opened again: `useEvents` answers an error, and `BearerEvents`
+  calls its second argument.
+- None of this holds for `cookieEvents`: an `EventSource` shows neither the status nor the comments.
+  A standalone UI learns that its session has ended from its next request.
+
 ## The plugin
 
 The types are in `tir-admin-ui/contract`, which needs no React. `mount` adopts the styles in the
@@ -37,7 +49,7 @@ sheet.replaceSync(styles);
 root.adoptedStyleSheets = [sheet];
 ```
 
-Set the client's `onUnauthorised` to call `host.reauthenticate()`.
+Set the client's `onUnauthorised` to call `host.reauthenticate()`, as `BearerEvents` is given it.
 
 The embedded shell draws the sections and the status. The console's bar has the wordmark, the account
 and the way out. It fills the height of what holds it.
@@ -50,5 +62,5 @@ The library names Roboto and does not carry it. A standalone page declares it, f
 ## What is outside
 
 `src/adapters/browser.ts` has everything that touches the browser, for a root to hand over:
-`browserFetch`, `cookieEvents`, `BearerEvents`, `webEntropy` (for `lughSignInUrl`) and `copyText`
+`browserFetch`, `browserTimer`, `cookieEvents`, `BearerEvents`, `webEntropy` (for `lughSignInUrl`) and `copyText`
 (for `DetailPanel`'s `onCopy`). A test hands over its own.
