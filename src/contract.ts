@@ -41,7 +41,8 @@ export type PluginHost = {
 	// console answers from memory while the token is good. Rejects when the sign-on has ended.
 	accessToken(): Promise<string>;
 	// Leave to sign on again, at `acr` when the service asked for more assurance, and come back to
-	// the same address.
+	// the same address. `acr` is Lugh's full name for the level, or several separated by spaces, passed
+	// on as the service sent it.
 	reauthenticate(acr?: string): void;
 	log: PluginLog;
 };

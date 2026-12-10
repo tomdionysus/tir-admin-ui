@@ -94,6 +94,28 @@ describe("ApiClient", () => {
 		}
 	});
 
+	it("passes on the level a 401 asks for, once and before the body is read, and nothing for a plain one", async () => {
+		const acr = "urn:lugh:acr:phr";
+		const stepUp = { "www-authenticate": `Bearer error="insufficient_user_authentication", acr_values="${acr}"` };
+		const ways: [Record<string, string>, string | undefined][] = [[stepUp, acr], [{ "www-authenticate": 'Bearer error="invalid_token"' }, undefined], [{}, undefined]];
+		for (const [headers, asked] of ways) {
+			// The body never ends, so only what is done before reading it is seen.
+			const endless = async () => new Response(new ReadableStream(), { status: 401, headers: { "content-type": "application/json", ...headers } });
+			const timer = new FakeTimer();
+			const louhi = new Louhi(endless as typeof fetch, timer);
+			const ended = vi.fn();
+			const forbidden = vi.fn();
+			louhi.onUnauthorised = ended;
+			louhi.onForbidden = forbidden;
+			const refused = louhi.status().catch(e => e);
+			await vi.waitFor(() => expect(ended).toHaveBeenCalled());
+			timer.step(30000);
+			await refused;
+			expect(ended.mock.calls).toEqual([[asked]]);
+			expect(forbidden).not.toHaveBeenCalled();
+		}
+	});
+
 	it("gives up at its deadline, on the token, the answer or the answer's body", async () => {
 		const never = () => new Promise<never>(() => {});
 		const endless = async () => new Response(new ReadableStream(), { headers: { "content-type": "application/json" } });

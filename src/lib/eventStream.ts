@@ -9,6 +9,7 @@
 // header, so the stream is read through fetch.
 
 import type { EventStream, Timer } from "../ports";
+import { stepUpAcr } from "./challenge";
 
 export type ServerEvent = { name: string; data: string };
 
@@ -64,8 +65,8 @@ export type BearerStreams = {
 	timer: Timer;
 	// Answers the token of the moment; asked at each opening.
 	bearer: () => Promise<string>;
-	// Told when the service answers 401.
-	onUnauthorised: () => void;
+	// Told when the service answers 401, with the level of assurance it asks for, if it asks for one.
+	onUnauthorised: (acr?: string) => void;
 	// The longest wait, in milliseconds, for the service to send anything at all, a comment included.
 	silence: number;
 	// The longest event, in characters.
@@ -102,7 +103,7 @@ export function bearerStream({ request, timer, bearer, onUnauthorised, silence, 
 			const answer = await request(url, { headers, credentials: "omit", cache: "no-store", signal: stop.signal });
 			if (answer.status === 401) {
 				stream.unauthorised = true;
-				onUnauthorised();
+				onUnauthorised(stepUpAcr(answer.headers.get("www-authenticate")));
 			}
 			if (!answer.ok || !answer.body || !answer.headers.get("content-type")?.startsWith("text/event-stream")) return;
 			heard();

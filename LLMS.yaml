@@ -102,7 +102,7 @@ interfaces:
     specification:
       path: src/index.ts
       authority: normative
-    standards: [Server-sent events, Bearer tokens, PKCE, OpenID Connect]
+    standards: [Server-sent events, Bearer tokens, Step-up authentication, PKCE, OpenID Connect]
     limits:
       - name: Request deadline
         value: 30
@@ -144,6 +144,17 @@ standards:
     identifier: RFC 6750
     relationship: uses
     conformance: The token is sent in the Authorization header only.
+  - name: Step-up authentication
+    url: https://www.rfc-editor.org/rfc/rfc9470
+    identifier: RFC 9470
+    title: OAuth 2.0 Step Up Authentication Challenge Protocol
+    relationship: implements
+    conformance: >-
+      The client's reading of the challenge. The levels a 401 asks for are
+      handed to the UI's root, which signs the person on again.
+    deviations:
+      - description: A max_age in the challenge is not passed on.
+        reason: The plugin contract has no place for it.
   - name: PKCE
     url: https://www.rfc-editor.org/rfc/rfc7636
     identifier: RFC 7636
