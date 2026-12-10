@@ -1,0 +1,34 @@
+//
+// Tir Admin UI - The Administration Component Library
+//
+// Copyright (C) 2026 Tom Cully <mail@tomcully.com>
+// Licensed under the GNU GPLv3 - see <https://www.gnu.org/licenses/gpl-3.0.html>
+//
+
+// tir-admin-ui: the one admin UI of the Tir stack. It is source, TypeScript and CSS, compiled by the
+// consumer's Vite; nothing is published. The styles are one file, "tir-admin-ui/styles/all.css", and
+// the plugin contract is "tir-admin-ui/contract", which needs no React.
+
+export { BearerEvents, browserFetch, cookieEvents, copyText, webEntropy } from "./adapters/browser";
+export type { Entropy, Events, EventStream } from "./ports";
+
+export { ApiClient, ApiError, errorOf, type Versioned } from "./lib/api";
+export { when } from "./lib/format";
+export { challengeOf, finishLughSignIn, lughSignInUrl, type LughCode, type LughSignInConfig } from "./lib/lughSignIn";
+export { visible, type Section } from "./lib/sections";
+
+export { ApiContext, useApi } from "./hooks/useApi";
+export { useAct } from "./hooks/useAct";
+export { useCursorPages, type Page } from "./hooks/useCursorPages";
+export { EventsContext, useEvents, type EventsOptions } from "./hooks/useEvents";
+export { useLoad } from "./hooks/useLoad";
+
+export { Confirm, useConfirm } from "./components/Confirm";
+export { DataTable, type Column, type Paging } from "./components/DataTable";
+export { DetailPanel, type Detail } from "./components/DetailPanel";
+export { Messages } from "./components/Messages";
+export { NavBar } from "./components/NavBar";
+export { StatusPill, type Tone } from "./components/StatusPill";
+
+export { AdminShell, type AdminShellProps } from "./layout/AdminShell";
+export { SignIn } from "./screens/SignIn";

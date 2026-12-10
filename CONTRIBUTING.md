@@ -1,0 +1,20 @@
+# Contributing
+
+Work on `develop`; `main` changes only by merging. Releases are tagged `x.y.z`.
+
+Before a change is offered, `npm run check` passes: types, the source rules, and the browser tests.
+
+## The rules
+
+- **Inversion of control, by plain code.** A component, hook or class is given what it uses. Only
+  `src/adapters/` touches the browser, and only a UI's own root uses the adapters. A test checks it.
+- **One set of screens, two homes.** Whatever is added works standalone and in a shadow root, and is
+  tested in both where they could differ.
+- **It knows no service.** What only one service needs stays in that service.
+- **The contract is small on purpose.** A change an older plugin could not live with raises its number.
+- **No run-time dependency** beyond React and React Router. Prefer writing a little by hand.
+- **Tests come with the code.** Time is injected and stepped, never slept.
+- **Documents state what is so now.** Plans go in `TODO/ACTIVE.md`, finished work in
+  `TODO/COMPLETED.md`.
+
+Tabs, double quotes, and the licence header on every source file. No emoji anywhere.
