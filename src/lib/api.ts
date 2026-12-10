@@ -22,12 +22,13 @@ import type { Timer } from "../ports";
 export type Versioned<T> = { value: T; etag: string };
 
 export class ApiError extends Error {
-	constructor(
-		public status: number,
-		public code: string,
-		message: string,
-	) {
+	status: number;
+	code: string;
+
+	constructor(status: number, code: string, message: string) {
 		super(message);
+		this.status = status;
+		this.code = code;
 	}
 }
 
@@ -36,7 +37,7 @@ export function errorOf(error: unknown): string {
 	return String(error);
 }
 
-const json = (body: unknown) => (body === undefined ? undefined : JSON.stringify(body));
+const json = (body: unknown) => (body === undefined ? null : JSON.stringify(body));
 
 export class ApiClient {
 	// Told when the service answers 401: the session has ended, wherever that was noticed.
@@ -44,15 +45,21 @@ export class ApiClient {
 	// Told when the service answers 403, with its error code: a step-up the UI may offer.
 	onForbidden: (code: string) => void = () => {};
 
+	protected readonly base: string;
+
+	private readonly _fetch: typeof fetch;
+	private readonly _timer: Timer;
+	private readonly _bearer: (() => Promise<string>) | undefined;
+	private readonly _deadline: number;
 	private _csrf: string | undefined;
 
-	constructor(
-		private readonly _fetch: typeof fetch,
-		private readonly _timer: Timer,
-		protected readonly base: string = "",
-		private readonly _bearer?: () => Promise<string>,
-		private readonly _deadline: number = 30000,
-	) {}
+	constructor(request: typeof fetch, timer: Timer, base: string = "", bearer?: () => Promise<string>, deadline: number = 30000) {
+		this._fetch = request;
+		this._timer = timer;
+		this.base = base;
+		this._bearer = bearer;
+		this._deadline = deadline;
+	}
 
 	// The session's CSRF token, as the service gave it; undefined when it has ended.
 	setCsrf(token: string | undefined) {
@@ -94,7 +101,7 @@ export class ApiClient {
 	private async _exchange<T>(signal: AbortSignal, method: string, path: string, body?: unknown, etag?: string): Promise<Versioned<T>> {
 		const headers: Record<string, string> = { Accept: "application/json" };
 		if (body !== undefined) headers["Content-Type"] = "application/json";
-		if (this._bearer) headers.Authorization = `Bearer ${await this._bearer()}`;
+		if (this._bearer) headers["Authorization"] = `Bearer ${await this._bearer()}`;
 		else if (method !== "GET" && method !== "HEAD" && this._csrf) headers["X-CSRF-Token"] = this._csrf;
 		if (etag !== undefined) headers["If-Match"] = etag;
 		const url = this.base + path;

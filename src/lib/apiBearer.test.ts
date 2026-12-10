@@ -34,7 +34,7 @@ describe("ApiClient with a bearer token", () => {
 
 		expect(client.sessions).toBe(0);
 		expect(asked.map(init => init.credentials)).toEqual(["omit", "omit"]);
-		expect(asked.map(init => (init.headers as Record<string, string>).Authorization)).toEqual(["Bearer t1", "Bearer t2"]);
+		expect(asked.map(init => (init.headers as Record<string, string>)["Authorization"])).toEqual(["Bearer t1", "Bearer t2"]);
 		expect(asked[0].headers).not.toHaveProperty("X-CSRF-Token");
 		expect(asked[0].headers).toHaveProperty("If-Match", '"3"');
 	});

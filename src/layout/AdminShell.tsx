@@ -38,9 +38,11 @@ export type AdminShellProps = {
 // The chrome around every screen: the wordmark, the sections the person may read, who is signed
 // in and how, and the way out. The T.O.M.S layout, one for every service of the stack.
 export function AdminShell({ brand, home = "/", sections, scopes, account, status, signOut, notice, footer, host, embedded = false, children }: AdminShellProps) {
+	// The console's page has its banner already.
+	const Bar = embedded ? "div" : "header";
 	return (
 		<div className={embedded ? "admin embedded" : "admin"}>
-			<header className="topbar">
+			<Bar className="topbar">
 				{!embedded && (
 					<Link className="brand" to={home}>
 						<h1 className="brand-name">{brand}</h1>
@@ -76,7 +78,7 @@ export function AdminShell({ brand, home = "/", sections, scopes, account, statu
 						</div>
 					)}
 				</div>
-			</header>
+			</Bar>
 
 			<main className="screen">
 				{notice}

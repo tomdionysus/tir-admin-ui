@@ -19,7 +19,9 @@ class FakeSource {
 	closed = false;
 	unauthorised = false;
 	private listeners = new Map<string, ((event: MessageEvent) => void)[]>();
-	constructor(public url: string) {
+	url: string;
+	constructor(url: string) {
+		this.url = url;
 		FakeSource.made.push(this);
 	}
 	addEventListener(name: string, listener: (event: MessageEvent) => void) {
