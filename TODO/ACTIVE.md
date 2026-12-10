@@ -2,12 +2,13 @@
 
 ## Resume here
 
-0.1.1 is public at https://github.com/tomdionysus/tir-admin-ui: `main`, `develop` and the tags.
+0.1.2 is public at https://github.com/tomdionysus/tir-admin-ui: `main`, `develop` and the tags. The
+forge holds the same (the remote `forge`; compared on 2026-12-10).
 
 Next, in order:
 
-1. The console uses 0.1.1, and its browser tests hold the three fixes. Fix here what it finds next;
-   each fix is a new tag, and the maintainer is asked before one is cut or pushed.
+1. The console and Lugh's plugin take 0.1.2 for the step-up `acr`; each has its own session. Fix here
+   what they find next; each fix is a new tag, and the maintainer is asked before one is cut or pushed.
 2. When a service uses the library, take "No service does yet" out of `LLMS.yaml`.
 
 Tell the Tir Admin session before any change to the contract: the console depends on its shape.
@@ -19,6 +20,10 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
 - **Before any release, `LLMS.yaml` is updated and rationalised** (the maintainer, 2026-12-10): no tag,
   patch releases included, until it is done. `CONTRIBUTING.md` says what that means. From the tag after
   0.1.1.
+
+- **Every commit and tag on GitHub is on the forge too, and a branch merged on both servers is deleted
+  from both** (the maintainer, 2026-12-10). A push the maintainer approves to GitHub goes to the forge
+  as well. Nothing is forced there: if the two differ, stop and say so.
 
 ## Decisions
 
@@ -36,6 +41,10 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
     comment every 15 seconds and drops a reader 4 MiB behind.
   - A stream answered 401 is not opened again. Reason: the root is told, and signing on again loads the
     page anew.
+- **A 401's step-up challenge is passed on as its `acr_values`, whole** (asked for by the Tir Admin
+  session, 2026-12-10, as the stack takes RFC 9470). Reason: the console hands it to Lugh, which knows
+  the levels. A header that cannot be read to its end counts as a plain 401. The contract's number
+  stays 1: only a comment in it changed.
 - Taken while building (the session, 2026-12-10; the maintainer may overrule them):
   - Nothing has the browser as a default argument, which breaks calls written for `@lugh/admin-ui`.
     Reason: the inversion-of-control rule; `docs/moving-from-lugh-admin-ui.md` lists each change.
@@ -46,8 +55,8 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
 
 ## Open
 
-- `onUnauthorised` is not told which `acr` a 401 asks for, so a plugin cannot pass it on. It matters
-  only if the stack takes RFC 9470. Found by the Tir Admin session by reading, not by a fault.
+- A step-up challenge's `max_age` (RFC 9470) is not passed on: `reauthenticate` has no place for it.
+  Nothing in the stack is known to send one.
 - No document lists the component API; `src/index.ts` stands in for one.
 - Lugh's copy (`lugh/lugh/ui`) still exists and is what Lugh and its dependants use. Each moves when
   the maintainer says so to its session; until then a fix made there is not here.

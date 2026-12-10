@@ -44,13 +44,13 @@ describe("EventParser", () => {
 });
 
 // A service's stream a test writes to, and what was asked for.
-function service(status = 200) {
+function service(status = 200, more: Record<string, string> = {}) {
 	let body!: ReadableStreamDefaultController<Uint8Array>;
 	const asked: RequestInit[] = [];
 	const request = (async (_url: RequestInfo | URL, init?: RequestInit) => {
 		asked.push(init ?? {});
 		const stream = new ReadableStream<Uint8Array>({ start: controller => void (body = controller) });
-		return new Response(stream, { status, headers: { "content-type": "text/event-stream" } });
+		return new Response(stream, { status, headers: { "content-type": "text/event-stream", ...more } });
 	}) as typeof fetch;
 	return { asked, request, write: (text: string) => body.enqueue(new TextEncoder().encode(text)), end: () => body.close() };
 }
@@ -98,7 +98,15 @@ describe("bearerStream", () => {
 		const { stream, failed, ended } = open(service(401).request);
 		await vi.waitFor(() => expect(failed).toHaveBeenCalledTimes(1));
 		expect(stream.unauthorised).toBe(true);
-		expect(ended).toHaveBeenCalledTimes(1);
+		expect(ended.mock.calls).toEqual([[undefined]]);
+	});
+
+	it("passes on the level a 401 asks for", async () => {
+		const acr = "urn:lugh:acr:phr";
+		const { stream, failed, ended } = open(service(401, { "www-authenticate": `Bearer error="insufficient_user_authentication", acr_values="${acr}"` }).request);
+		await vi.waitFor(() => expect(failed).toHaveBeenCalledTimes(1));
+		expect(stream.unauthorised).toBe(true);
+		expect(ended.mock.calls).toEqual([[acr]]);
 	});
 
 	it("is an error after a silence, which anything the service sends puts off", async () => {

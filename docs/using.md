@@ -7,7 +7,7 @@ source, and hands them down.
 | --- | --- | --- |
 | Requests | `new Api(browserFetch, browserTimer)` | `new Api(browserFetch, browserTimer, host.apiBase, () => host.accessToken())` |
 | Signed by | session cookie and CSRF token | bearer token |
-| Events | `cookieEvents` | `new BearerEvents(() => host.accessToken(), () => host.reauthenticate())` |
+| Events | `cookieEvents` | `new BearerEvents(() => host.accessToken(), acr => host.reauthenticate(acr))` |
 | Shell | `<AdminShell ...>` | `<AdminShell embedded ...>` |
 | Styles | `import "tir-admin-ui/styles/all.css"` | `import styles from "tir-admin-ui/styles/all.css?inline"` |
 
@@ -31,14 +31,14 @@ Make `api` and `events` once, at the root. Another `events` object opens every s
 A project depends on the repository at a tag, and then has one copy of React:
 
 ```json
-"tir-admin-ui": "github:tomdionysus/tir-admin-ui#0.1.1"
+"tir-admin-ui": "github:tomdionysus/tir-admin-ui#0.1.2"
 ```
 
 To move to another tag, name it to npm. After only an edit of `package.json`, `npm install` keeps the
 commit in the lock file and does not say so (seen with npm 11.9.0):
 
 ```sh
-npm install --save-exact github:tomdionysus/tir-admin-ui#0.1.1
+npm install --save-exact github:tomdionysus/tir-admin-ui#0.1.2
 ```
 
 One that links it by file
@@ -74,14 +74,24 @@ sheet.replaceSync(styles);
 root.adoptedStyleSheets = [sheet];
 ```
 
-Set the client's `onUnauthorised` to call `host.reauthenticate()`, as `BearerEvents` is given it.
+Set the client's `onUnauthorised` as `BearerEvents` is given it:
+
+```ts
+api.onUnauthorised = acr => host.reauthenticate(acr);
+```
+
+`acr` is there when the service refused the sign-on as too weak (RFC 9470): a 401 with
+`WWW-Authenticate: Bearer error="insufficient_user_authentication", acr_values="urn:lugh:acr:phr"`.
+It is the value of `acr_values` as sent. For any other 401, or a header that cannot be read, it is
+undefined. A `max_age` in the challenge is not passed on.
 
 The embedded shell draws the sections and the status. The console's bar has the wordmark, the account
 and the way out. It fills the height of what holds it.
 
 The service is on another origin than the console, so it answers CORS for what the client sends and
 reads: the headers `Authorization`, `Content-Type` and `If-Match`, every method its API uses, and
-`ETag` exposed. Without the last, a versioned change is sent with an empty `If-Match`.
+`ETag` and `WWW-Authenticate` exposed. Without `ETag`, a versioned change is sent with an empty
+`If-Match`; without `WWW-Authenticate`, a step-up looks like any other 401.
 
 ## Roboto
 

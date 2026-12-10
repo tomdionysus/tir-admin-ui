@@ -41,3 +41,13 @@ change.
 
 Gate: types clean, 61 of 61 tests, the four new ones seen to fail first. Not proved: a real service,
 Firefox, Safari, and tables, dialogs and forms in the console.
+
+## 2026-12-10: 0.1.2, the level a step-up asks for
+
+Asked for by the Tir Admin session, as the stack takes RFC 9470. `ApiClient.onUnauthorised` and
+`BearerEvents`' second argument are given the `acr_values` of a 401's step-up challenge, as sent, and
+nothing for any other 401. Callers that take no argument need no change, and the contract's number is
+still 1.
+
+Gate: types clean, 67 of 67 tests, the new ones seen to fail first. Not proved: a real service's
+challenge, or one read across origins.
