@@ -7,7 +7,7 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { HEADER, headerMissing, reachesOutside } from "./sourceRules.ts";
+import { HEADER, headerMissing, reachesOutside, RUNTIME, runtimeMissing } from "./sourceRules.ts";
 
 const root = new URL("../", import.meta.url);
 const files = ["src", "scripts"]
@@ -26,6 +26,10 @@ describe("the source", () => {
 
 	it("says whose it is in every file", () => {
 		expect(files.filter(({ path, text }) => headerMissing(path, text)).map(({ path }) => path)).toEqual([]);
+	});
+
+	it("names the JSX runtime in every file a consumer compiles", () => {
+		expect(held.filter(({ path, text }) => runtimeMissing(path, text)).map(({ path }) => path)).toEqual([]);
 	});
 
 	it("reaches outside only in the adapters", () => {
@@ -58,5 +62,11 @@ describe("the rules", () => {
 	it("miss no file without its header", () => {
 		expect(headerMissing("a.ts", "export {};")).toBe(true);
 		expect(headerMissing("a.ts", `${HEADER}\nexport {};`)).toBe(false);
+	});
+
+	it("miss no JSX without its runtime", () => {
+		expect(runtimeMissing("a.tsx", `${HEADER}\nexport {};`)).toBe(true);
+		expect(runtimeMissing("a.tsx", `${HEADER}\n${RUNTIME}\n\nexport {};`)).toBe(false);
+		expect(runtimeMissing("a.ts", `${HEADER}\nexport {};`)).toBe(false);
 	});
 });

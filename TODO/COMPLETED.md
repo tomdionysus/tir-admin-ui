@@ -49,5 +49,21 @@ Asked for by the Tir Admin session, as the stack takes RFC 9470. `ApiClient.onUn
 nothing for any other 401. Callers that take no argument need no change, and the contract's number is
 still 1.
 
-Gate: types clean, 67 of 67 tests, the new ones seen to fail first. Not proved: a real service's
-challenge, or one read across origins.
+Gate: types clean, 67 of 67 tests, the new ones seen to fail first. The Tir Admin session then
+proved it in the console, in headless Chromium: a stand-in service's challenge is read across origins,
+and is not when `WWW-Authenticate` is not exposed. Not proved: a real Lugh, and an event stream's 401
+across origins.
+
+## 2026-12-10: 0.1.3, services on Vite 7
+
+Found by Lugh's session, relayed by Tir Admin's. Vite 7 compiles an installed library without any
+tsconfig's JSX setting, so every screen stopped with "React is not defined", though the build and the
+typecheck passed. Each file with JSX now names the runtime itself, and the source rules hold it there.
+
+Proved with a throwaway consumer that installs the library: one component rendered from a build and
+from the development server's copy. 0.1.2 fails under Vite 7.3.8; this passes under 7.3.8 and 8.4.2,
+with no setting. Not tried: Vitest 4, where Lugh saw it too.
+
+`LLMS.yaml` follows its format's 0.7.0, and the format's checker passes it.
+
+Gate: types clean, 69 of 69 tests, the new rule seen to fail first.

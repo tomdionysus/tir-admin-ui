@@ -5,6 +5,8 @@
 // Licensed under the GNU GPLv3 - see <https://www.gnu.org/licenses/gpl-3.0.html>
 //
 
+/** @jsxRuntime automatic */
+
 import { useMemo, useState, type ReactNode } from "react";
 
 export type Column<Row> = {

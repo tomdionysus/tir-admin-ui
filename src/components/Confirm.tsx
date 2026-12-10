@@ -5,6 +5,8 @@
 // Licensed under the GNU GPLv3 - see <https://www.gnu.org/licenses/gpl-3.0.html>
 //
 
+/** @jsxRuntime automatic */
+
 import { useEffect, useRef, useState } from "react";
 
 // A confirmation in the UI's own idiom, not the browser's: what will happen, said plainly, and two

@@ -5,6 +5,8 @@
 // Licensed under the GNU GPLv3 - see <https://www.gnu.org/licenses/gpl-3.0.html>
 //
 
+/** @jsxRuntime automatic */
+
 // How a state looks: one of the four verdicts the tokens carry. "unknown" is known to exist with
 // nothing known about it, not a shade of the others.
 export type Tone = "good" | "warn" | "bad" | "unknown";

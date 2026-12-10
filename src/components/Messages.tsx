@@ -5,6 +5,8 @@
 // Licensed under the GNU GPLv3 - see <https://www.gnu.org/licenses/gpl-3.0.html>
 //
 
+/** @jsxRuntime automatic */
+
 // What a screen says after a change: the error, or what was done.
 export function Messages({ error, message, loadError }: { error?: string; message?: string; loadError?: string }) {
 	return (
