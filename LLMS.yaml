@@ -48,10 +48,10 @@ project:
     environment:
       - A web browser. The tests run in headless Chromium, and no other browser has been proved.
     assumptions:
-      - The consumer compiles the TypeScript and CSS source with Vite.
+      - The consumer takes it from the repository at a tag, and compiles the TypeScript and CSS source with Vite.
       - The page declares the Roboto font, which the library names and does not carry.
     constraints:
-      - No service uses it yet.
+      - The Tir Admin console uses it. No service does yet.
 
 stack:
   name: The Tir stack
