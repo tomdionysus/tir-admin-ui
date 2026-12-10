@@ -1,0 +1,16 @@
+/*
+ *
+ * Tir Admin UI - The Administration Component Library
+ *
+ * Copyright (C) 2026 Tom Cully <mail@tomcully.com>
+ * Licensed under the GNU GPLv3 - see <https://www.gnu.org/licenses/gpl-3.0.html>
+ *
+ */
+
+/* Every style of the library, in one file and in order. A page imports it. A plugin imports it as
+ * text (`all.css?inline`) and adopts it in its shadow root, where a page's styles do not reach. */
+
+@import "./reset.css";
+@import "./admin.css";
+@import "../components/NavBar.css";
+@import "../layout/AdminShell.css";

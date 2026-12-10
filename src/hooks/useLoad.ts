@@ -1,0 +1,32 @@
+//
+// Tir Admin UI - The Administration Component Library
+//
+// Copyright (C) 2026 Tom Cully <mail@tomcully.com>
+// Licensed under the GNU GPLv3 - see <https://www.gnu.org/licenses/gpl-3.0.html>
+//
+
+import { useCallback, useEffect, useState } from "react";
+
+import { errorOf } from "../lib/api";
+
+// One thing read from the service: the value once it arrives, the error if it did not, and
+// reload() to read it again after a change.
+export function useLoad<T>(load: () => Promise<T>, deps: unknown[] = []) {
+	const [value, setValue] = useState<T | undefined>(undefined);
+	const [error, setError] = useState<string | undefined>(undefined);
+
+	const reload = useCallback(async () => {
+		try {
+			setValue(await load());
+			setError(undefined);
+		} catch (e) {
+			setError(errorOf(e));
+		}
+	}, deps);
+
+	useEffect(() => {
+		reload();
+	}, [reload]);
+
+	return { value, error, reload };
+}
