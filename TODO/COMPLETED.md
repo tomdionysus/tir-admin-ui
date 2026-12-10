@@ -23,4 +23,9 @@ Gate: types clean, 57 of 57 tests, the ten new ones seen to fail or not compile 
 
 ## 2026-12-10: `LLMS.yaml`
 
-Valid against the released schema; every path in it exists.
+Valid against the released schema; every path in it exists. Lir Development Cluster read it
+before the tag and asked for no change.
+
+## 2026-12-10: 0.1.0
+
+The first release, tagged on `main`, locally. Gate: types clean, 57 of 57 tests.
