@@ -25,6 +25,7 @@ project:
     the service's own address and as a plugin in one console.
   kind: library
   status: alpha
+  repository: https://github.com/tomdionysus/tir-admin-ui
   license: GPL-3.0-only
   intent:
     goals:
