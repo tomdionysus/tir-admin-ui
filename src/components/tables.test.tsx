@@ -52,6 +52,34 @@ describe("DataTable", () => {
 		fireEvent.click(screen.getByText("lir/a"));
 		expect(opened).toHaveBeenCalledWith(topics[1]);
 	});
+
+	it("opens a row by keyboard, and leaves Enter on a button in the row to the button", () => {
+		const opened = vi.fn();
+		const withButton: Column<Topic>[] = [...columns, { key: "act", label: "Act", render: row => <button type="button">Empty {row.name}</button> }];
+		render(<DataTable columns={withButton} rows={topics} rowKey={row => row.name} onRowClick={opened} />);
+		const row = screen.getByText("lir/a").closest("tr")!;
+		row.focus();
+		expect(document.activeElement).toBe(row);
+		fireEvent.keyDown(screen.getByRole("button", { name: "Empty lir/a" }), { key: "Enter" });
+		expect(opened).not.toHaveBeenCalled();
+		fireEvent.keyDown(row, { key: "Enter" });
+		expect(opened).toHaveBeenCalledExactlyOnceWith(topics[1]);
+	});
+
+	it("leaves a click on a button in the row to the button", () => {
+		const opened = vi.fn();
+		const emptied = vi.fn();
+		const withButton: Column<Topic>[] = [...columns, { key: "act", label: "Act", render: row => <button type="button" onClick={() => emptied(row)}>Empty {row.name}</button> }];
+		render(<DataTable columns={withButton} rows={topics} rowKey={row => row.name} onRowClick={opened} />);
+		fireEvent.click(screen.getByRole("button", { name: "Empty lir/a" }));
+		expect(emptied).toHaveBeenCalledExactlyOnceWith(topics[1]);
+		expect(opened).not.toHaveBeenCalled();
+	});
+
+	it("does not stop at rows that open nothing", () => {
+		render(<DataTable columns={columns} rows={topics} rowKey={row => row.name} />);
+		expect(screen.getByText("lir/a").closest("tr")!.hasAttribute("tabindex")).toBe(false);
+	});
 });
 
 // A list the service pages by an opaque cursor, with the table it fills.

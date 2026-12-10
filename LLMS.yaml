@@ -27,7 +27,7 @@ project:
   status: alpha
   repository: https://github.com/tomdionysus/tir-admin-ui
   manifest: https://raw.githubusercontent.com/tomdionysus/tir-admin-ui/HEAD/LLMS.yaml
-  checked_against: "0.1.3"
+  checked_against: "0.1.4"
   license: GPL-3.0-only
   intent:
     goals:
@@ -245,6 +245,11 @@ documentation:
     title: Using the library
     description: The wiring in both modes, the plugin, and the limits.
     kind: guide
+    authority: reference
+  - path: docs/components.md
+    title: What the library has
+    description: The components, the hooks, the API client and the styles for a service's own markup.
+    kind: reference
     authority: reference
   - path: docs/moving-from-lugh-admin-ui.md
     title: Moving from Lugh's admin UI

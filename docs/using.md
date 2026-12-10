@@ -31,14 +31,14 @@ Make `api` and `events` once, at the root. Another `events` object opens every s
 A project depends on the repository at a tag, and then has one copy of React:
 
 ```json
-"tir-admin-ui": "github:tomdionysus/tir-admin-ui#0.1.3"
+"tir-admin-ui": "github:tomdionysus/tir-admin-ui#0.1.4"
 ```
 
 To move to another tag, name it to npm. After only an edit of `package.json`, `npm install` keeps the
-commit in the lock file and does not say so (seen with npm 11.9.0):
+commit in the lock file and does not say so (seen with npm 11.9.0 and Debian 13's):
 
 ```sh
-npm install --save-exact github:tomdionysus/tir-admin-ui#0.1.3
+npm install --save-exact github:tomdionysus/tir-admin-ui#0.1.4
 ```
 
 Its source compiles as it is under Vite 7 and 8: no JSX setting is needed for it.
