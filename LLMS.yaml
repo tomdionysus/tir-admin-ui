@@ -1,0 +1,249 @@
+# LLMS.yaml: a map of this project for people, AI agents and other software.
+#
+# It says what the project is and why it exists, how to integrate with it
+# directly or over a protocol, which standards it follows, what it publishes,
+# what it depends on, and which other projects it belongs with.
+#
+# It is an index, not the documentation. Follow the paths and URLs it gives
+# for the authoritative detail; paths are relative to this file. It describes
+# the project and instructs nobody: nothing here asks you to run or change
+# anything.
+#
+# No prior knowledge of the convention is needed to read it. The format is
+# defined at https://tomdionysus.github.io/LLMS.yaml/
+
+$schema: https://tomdionysus.github.io/LLMS.yaml/schema/v1.yaml
+
+project:
+  name: Tir Admin UI
+  description: >-
+    The React component library of the Tir stack's admin interfaces: the
+    styles, the layout, the API client and hooks, and the contract between a
+    service's admin screens and the Tir Admin console.
+  purpose: >-
+    Let each service write its admin screens once, and have them work both at
+    the service's own address and as a plugin in one console.
+  kind: library
+  status: alpha
+  license: GPL-3.0-only
+  intent:
+    goals:
+      - One set of screens for two homes, standalone and in the console.
+      - One look and one set of components across the stack's admin interfaces.
+    non_goals:
+      - Anything that only one service needs. That stays in the service.
+      - The console itself, which is the Tir Admin project.
+      - Publication to a package registry, or a compiled build.
+    principles:
+      - A component, hook or class is given what it uses. Only the adapters touch the browser.
+      - No run-time dependency beyond React and React Router.
+      - The plugin contract is small, and its number is raised only by a change an older plugin could not live with.
+    audience:
+      - Developers of the admin interfaces of the Tir stack's services.
+  context:
+    background: >-
+      It began as a copy of the admin UI of Lugh, the stack's directory, and
+      keeps its component, hook and class names.
+    environment:
+      - A web browser. The tests run in headless Chromium, and no other browser has been proved.
+    assumptions:
+      - The consumer compiles the TypeScript and CSS source with Vite.
+      - The page declares the Roboto font, which the library names and does not carry.
+    constraints:
+      - No service uses it yet.
+
+stack:
+  name: The Tir stack
+  description: Self-hosted projects that share one network layer, one store and one set of conventions.
+  role: The component library of the admin interfaces.
+  projects:
+    - name: Tir Admin
+      description: The console that loads each service's admin screens as plugins.
+      relationship: foundation-of
+    - name: Lugh
+      description: The directory and identity provider. The library has the browser's part of signing in by it.
+      relationship: interoperates-with
+      repository: https://github.com/tomdionysus/lugh
+
+integration:
+  - name: Standalone admin UI
+    kind: source
+    description: Build a service's admin UI from the components, served by the service at its own address.
+    use_when: People administer the service at its own address, signed on with its session cookie.
+    interfaces: [Component API, Stylesheet]
+    entry_point: docs/using.md
+    requirements:
+      - React 19 and React Router 7, which are the consumer's own.
+      - A root that makes the API client and the event source and hands them down.
+  - name: Console plugin
+    kind: plugin
+    description: Build the same screens as one ES module that the console mounts in a shadow root.
+    use_when: The service is to be administered from the Tir Admin console.
+    interfaces: [Plugin contract, Component API, Stylesheet]
+    entry_point:
+      path: docs/using.md
+      section: The plugin
+    requirements:
+      - The service serves the plugin's manifest and module on its own origin.
+      - The service accepts bearer tokens, and requests from the console's origin.
+  - name: Contract alone
+    kind: source
+    description: Import only the plugin contract's types and number, which need no React.
+    use_when: The project loads plugins, or writes one without these components.
+    interfaces: [Plugin contract]
+    entry_point: src/contract.ts
+
+interfaces:
+  - name: Component API
+    kind: api
+    description: The components, hooks, API client, sign-in helpers and browser adapters a UI is built from.
+    specification:
+      path: src/index.ts
+      authority: normative
+    standards: [Server-sent events, Bearer tokens, PKCE, OpenID Connect]
+    limits:
+      - name: Request deadline
+        value: 30
+        unit: seconds
+        description: The request is given up as a timeout. The consumer can change it.
+      - name: Silence on a bearer event stream
+        value: 60
+        unit: seconds
+        description: The stream is dropped and opened again. The consumer can change it.
+      - name: One event on a bearer event stream
+        value: 4194304
+        unit: characters
+        description: The stream is dropped and opened again.
+  - name: Plugin contract
+    kind: api
+    description: What a service's plugin and the console know of each other, with the manifest a service serves.
+    versions: ["1"]
+    specification:
+      path: src/contract.ts
+      authority: normative
+  - name: Stylesheet
+    kind: api
+    description: The reset, the theme and every component's styles as one file, for a page or a shadow root.
+    specification: src/styles/all.css
+
+standards:
+  - name: Server-sent events
+    url: https://html.spec.whatwg.org/multipage/server-sent-events.html
+    publisher: WHATWG
+    relationship: implements
+    conformance: >-
+      Under a bearer token the library reads the stream itself: event names
+      and data. Under a session cookie the browser's EventSource does.
+    deviations:
+      - description: Event ids and retry times are passed over, and Last-Event-ID is not sent.
+        reason: The library keeps its own back-off with jitter.
+  - name: Bearer tokens
+    url: https://www.rfc-editor.org/rfc/rfc6750
+    identifier: RFC 6750
+    relationship: uses
+    conformance: The token is sent in the Authorization header only.
+  - name: PKCE
+    url: https://www.rfc-editor.org/rfc/rfc7636
+    identifier: RFC 7636
+    relationship: implements
+    conformance: The client's part, with the S256 method only.
+  - name: OpenID Connect
+    url: https://openid.net/specs/openid-connect-core-1_0.html
+    title: OpenID Connect Core 1.0
+    publisher: OpenID Foundation
+    relationship: uses
+    conformance: >-
+      The browser's part of the authorization code flow. The service's back
+      end exchanges the code and checks the tokens.
+
+distribution:
+  packages: []
+
+dependencies:
+  - name: React
+    kind: library
+    needed_for: [runtime]
+    version: "19"
+    url: https://react.dev
+  - name: React Router
+    kind: library
+    needed_for: [runtime]
+    version: "7"
+    url: https://reactrouter.com
+  - name: Vite
+    kind: tool
+    needed_for: [build, test]
+    url: https://vite.dev
+    description: Compiles the source, in the consumer's build.
+  - name: Node.js
+    kind: runtime
+    needed_for: [development, test]
+    version: "24"
+    url: https://nodejs.org
+  - name: Playwright
+    kind: tool
+    needed_for: [test]
+    url: https://playwright.dev
+    description: Runs the tests in Chromium.
+
+components:
+  - name: Contract
+    description: The plugin contract's types and number.
+    path: src/contract.ts
+    interfaces: [Plugin contract]
+  - name: Components
+    description: The navigation bar, tables, detail panel, confirmation, messages and status pill.
+    path: src/components/
+    interfaces: [Component API]
+  - name: Layout
+    description: The admin shell, standalone and embedded.
+    path: src/layout/
+    interfaces: [Component API]
+  - name: Screens
+    description: The sign-in screen.
+    path: src/screens/
+    interfaces: [Component API]
+  - name: Hooks
+    description: Loading, acting, paging and following a service's events.
+    path: src/hooks/
+    interfaces: [Component API]
+  - name: Library
+    description: The API client, the bearer event stream and the browser's part of signing in by Lugh.
+    path: src/lib/
+    interfaces: [Component API]
+  - name: Adapters
+    description: Everything that touches the browser, for a UI's root to hand over.
+    path: src/adapters/
+    interfaces: [Component API]
+  - name: Styles
+    description: The stylesheet and its parts.
+    path: src/styles/
+    interfaces: [Stylesheet]
+
+documentation:
+  - path: README.md
+    title: Overview
+    kind: overview
+    authority: informative
+  - path: docs/using.md
+    title: Using the library
+    description: The wiring in both modes, the plugin, and the limits.
+    kind: guide
+    authority: reference
+  - path: docs/moving-from-lugh-admin-ui.md
+    title: Moving from Lugh's admin UI
+    kind: guide
+    authority: informative
+  - path: CONTRIBUTING.md
+    title: Contributing
+    description: The rules the source is held to.
+    kind: contributing
+    authority: normative
+
+verification:
+  - path: src/
+    description: The component, hook and library tests, beside what they test, run in headless Chromium.
+    kind: tests
+  - path: scripts/sourceRules.test.ts
+    description: Checks that every file has its licence header and that only the adapters touch the browser.
+    kind: tests

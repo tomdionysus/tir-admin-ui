@@ -2,21 +2,18 @@
 
 ## Resume here
 
-This is the handoff from the Tir Admin session, which made the library, to the library's own agent,
-which the maintainer is setting up (2026-12-10). From here the tree is that agent's.
-
-The library exists and passes its checks (`TODO/COMPLETED.md`). Nothing is committed, on any branch,
-and there is no remote.
+0.1.0 is being released, locally: there is no remote, and nothing is pushed. The maintainer approved
+the first commit, the four fixes before the tag, and going through to the tag (2026-12-10).
 
 Next, in order:
 
-1. Read it through, and settle the first commit on `develop` with the maintainer. Asked by the Tir
-   Admin session whether to commit, the maintainer answered that the library needs its own agent.
-2. Tag 0.1.0, locally. Asked how the console should take the library, the maintainer chose "Tag 0.1.0
-   now": merge to `main`, tag it, and the console pins the tag from the start.
-3. Tell the Tir Admin session when the tag exists. The console then takes the contract and the styles
-   from it, and its fixture service uses the components in the embedded shell. That is the first real
-   use, and may find things to change here.
+1. Lir Development Cluster reads `LLMS.yaml`, by the standing order, before the tag.
+2. Merge `develop` to `main` and tag 0.1.0.
+3. Tell the Tir Admin session. The console then takes the contract and the styles from the tag, and
+   its fixture service uses the components in the embedded shell. That is the first real use, and may
+   find things to change here.
+
+Tell the Tir Admin session before any change to the contract: the console depends on its shape.
 
 The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design in its `docs/`.
 
@@ -37,5 +34,8 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
 
 - Lugh's copy (`lugh/lugh/ui`) still exists and is what Lugh and its dependants use. Each moves when
   the maintainer says so to its session; until then a fix made there is not here.
-- `LLMS.yaml` comes with the first release, by the stack's standing order; it is
-  not written, and 0.1.0 would be the first release.
+- Not tried: whether a consumer that links the package by path gets two copies of React or React
+  Router, and whether `resolve.dedupe` in its Vite answers that. The console's first use will show it;
+  `docs/using.md` then says what is needed.
+- The other projects' admin UIs have not been surveyed for common pieces. Only Lugh's has moved here.
+- Louhi's and Mimir's event streams have not been checked against the 60 seconds of silence.
