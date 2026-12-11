@@ -27,7 +27,7 @@ project:
   status: alpha
   repository: https://github.com/tomdionysus/tir-admin-ui
   manifest: https://raw.githubusercontent.com/tomdionysus/tir-admin-ui/HEAD/LLMS.yaml
-  checked_against: "0.1.4"
+  checked_against: "0.1.5"
   license: GPL-3.0-only
   intent:
     goals:
@@ -64,6 +64,7 @@ stack:
       description: The console that loads each service's admin screens as plugins.
       relationship: foundation-of
       repository: https://github.com/tomdionysus/tir-admin
+      manifest: https://raw.githubusercontent.com/tomdionysus/tir-admin/HEAD/LLMS.yaml
     - name: Lugh
       description: The directory and identity provider. The library has the browser's part of signing in by it.
       relationship: interoperates-with
@@ -208,7 +209,7 @@ components:
     path: src/contract.ts
     interfaces: [Plugin contract]
   - name: Components
-    description: The navigation bar, tables, detail panel, confirmation, messages and status pill.
+    description: The navigation bar, tables, detail panel, confirmation, messages, secret shown once and status pill.
     path: src/components/
     interfaces: [Component API]
   - name: Layout

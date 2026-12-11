@@ -30,10 +30,11 @@ function Topics() {
 | --- | --- | --- |
 | `AdminShell` | The bar, the sections, who is signed in, and the page around every screen | `embedded` leaves the wordmark, the account, the way out and the footer to the console. `signOut` is a form posted to the service, or a callback |
 | `NavBar` | The sections alone; `AdminShell` has it already | Shows a `Section` only to someone with its `scope`; one without a scope is everyone's |
-| `DataTable` | Rows of records | A column sorts when it has `sortBy`. The filter box is there when `filterText` is given. Both work on the rows given, so on one page of a paged list. `rows` undefined is still loading; an empty list shows `empty`. With `onRowClick` a row opens by a click, or by Enter when it has the focus; a link, a button or a field in the row keeps its own clicks |
+| `DataTable` | Rows of records | A column sorts when it has `sortBy`. The filter box is there when `filterText` is given. Both work on the rows given, so on one page of a paged list. `rows` undefined is still loading; an empty list shows `empty`. With `onRowClick` a row opens by a click, or by Enter when it has the focus; a link, a button or a field in the row keeps its own clicks. `expanded` gives what is open under a row, or nothing for a closed one; the screen keeps which are open |
 | `DetailPanel` | One record's fields | A field with `copy` has a button when `onCopy` is given: `copyText` in a browser |
 | `StatusPill` | A state, coloured by the service's own map of state to `Tone` | `good`, `warn`, `bad` or `unknown`. A state not in the map is drawn plain |
 | `Messages` | What was done, or the error | `loadError` is for a failed read, `error` and `message` for a change |
+| `SecretOnce` | A secret the service gives once | The screen holds the `secret` and forgets it in `onDone`. With none it draws nothing |
 | `Confirm` | A dialog before a change | Escape and the backdrop cancel. `useConfirm` is the easier way to it |
 | `SignIn` | A standalone UI's sign-in screen | By password when `onPassword` is given, by Lugh when `onLugh` is, or both |
 
@@ -44,7 +45,7 @@ function Topics() {
 | `useApi<T>()` | The client the root gave, as the service's own class | Throws without an `ApiContext` above it |
 | `useLoad(load, deps)` | `value`, `error`, `reload` | Reads again when `deps` change. The last value stays while it reads, and when a read fails. Only the answer to the last question counts |
 | `useCursorPages(load, deps)` | `items`, `error`, `reload`, and the paging | `load` is given a cursor and answers a `Page`: `items`, and `next` or null. The whole answer fits `DataTable`'s `paging`. A change of `deps` starts from the first page |
-| `useAct(after)` | `act`, `error`, `message` | `act(change, done)` answers whether it worked, says `done`, then runs `after`, usually a `reload` |
+| `useAct(after)` | `act`, `error`, `message`, `busy` | `act(change, done)` answers whether it worked, says `done`, then runs `after`, usually a `reload`. `busy` until all of it has ended: give it to a button as `disabled`. A second change is not refused |
 | `useConfirm()` | `ask`, `dialog` | Draw `dialog` in the screen. `ask(title, body, action, run, danger)` runs `run` only when confirmed; `danger` is true unless said |
 | `useEvents(url, onEvent, options)` | `connected`, `error` | Each event's data as JSON. `options.events` names the events. An undefined `url` opens nothing. Throws without an `EventsContext` above it |
 

@@ -28,6 +28,7 @@ export { DataTable, type Column, type Paging } from "./components/DataTable";
 export { DetailPanel, type Detail } from "./components/DetailPanel";
 export { Messages } from "./components/Messages";
 export { NavBar } from "./components/NavBar";
+export { SecretOnce } from "./components/SecretOnce";
 export { StatusPill, type Tone } from "./components/StatusPill";
 
 export { AdminShell, type AdminShellProps } from "./layout/AdminShell";
