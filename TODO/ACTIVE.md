@@ -2,13 +2,14 @@
 
 ## Resume here
 
-0.1.5 is public at https://github.com/tomdionysus/tir-admin-ui: `main`, `develop` and the tags. The
+0.1.6 is public at https://github.com/tomdionysus/tir-admin-ui: `main`, `develop` and the tags. The
 forge holds the same (the remote `forge`; compared on 2026-12-11).
 
 Next, in order:
 
-1. Tell the Lugh, Ilmarinen, tomcully.com and Lir Development Cluster sessions what the survey found for
-   each (below). All four plan to move to the library, Lugh first, the rest after their current releases.
+1. Nothing is in progress. The Tir Admin session takes 0.1.6 and adds the dialog's focus to the console's
+   browser test. Lugh's `develop` is on 0.1.5; Ilmarinen, tomcully.com and the cluster dashboard plan to
+   move after their current releases, and know what the survey (below) has for each.
 2. Fix here what they and the console find. Each fix is a new tag, and the maintainer is asked before one
    is cut or pushed.
 3. Take "No service does yet" out of `LLMS.yaml` when Lugh's use is public: with its next minor release,
@@ -22,9 +23,8 @@ The survey (2026-12-11, shared code and a few screens read, not every screen):
 - **In one project, so left there until a second needs it:** the cluster dashboard's `Meter`, `StateDot`,
   `Sparkline`, its "5m ago" times and its WebSocket stream; tomcully.com's `ConfirmButton`, theme switch,
   list of a bulk change's outcomes, selection bar, `textarea` style and sideways-scrolling tables.
-- **Lugh:** its `QrCode`, offered by its session, stays there: nobody else needs one. Its Users and
-  Applications tables are written by hand, so their rows cannot be reached by keyboard. `DataTable` does
-  that.
+- **Lugh:** its `QrCode`, offered by its session, stays there: nobody else needs one. Its tables
+  are on `DataTable` since 0.1.5.
 - **tomcully.com:** it is light by default and the library is dark only. The colours are custom
   properties, so its own page can set light ones without a change here; in the console it would be dark.
 - **The cluster dashboard:** its own palette and class names, so it is a move of every screen.
@@ -71,6 +71,9 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
   which part is common.
 - **`useAct` says it is busy and does not refuse a second change** (this session, 2026-12-11). Reason:
   a row of checkboxes ticked quickly would lose ticks with no word said. A button uses `disabled={busy}`.
+- **`Confirm` is the browser's own `dialog`** (suggested by the Tir Admin session, 2026-12-11). Reason:
+  the browser keeps the focus in and gives it back, in a shadow root too, with no focus code of ours. The
+  cost: jsdom 29 cannot open one, so a screen with a dialog is tested in a browser.
 - Taken while building (the session, 2026-12-10; the maintainer may overrule them):
   - Nothing has the browser as a default argument, which breaks calls written for `@lugh/admin-ui`.
     Reason: the inversion-of-control rule; `docs/moving-from-lugh-admin-ui.md` lists each change.

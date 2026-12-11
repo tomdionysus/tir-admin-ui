@@ -93,3 +93,15 @@ in `ACTIVE.md`.
 - `LLMS.yaml` gives the console's manifest, which is public now.
 
 Gate: types clean, 79 of 79 tests, the new ones seen to fail first.
+
+## 2026-12-11: 0.1.6, a dialog that holds the focus
+
+The Tir Admin session tried 0.1.5 in the console on Chromium, Firefox and WebKit: tables, the dialog,
+`busy` and `SecretOnce` work there, in the shadow root and standalone. It found the first two faults.
+
+- Tab left an open `Confirm` for the page behind it. It is a native `dialog` now, so the page is inert.
+- Closing it left the focus on the body. It goes back to what opened the dialog.
+- Drawing the screen again moved the focus back to Cancel. Found while testing the others.
+
+Gate: types clean, 86 of 86 tests in Chromium, those for the three faults seen to fail first, on the page
+and in a shadow root. Not proved here: Firefox and WebKit.

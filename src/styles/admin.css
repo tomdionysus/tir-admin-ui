@@ -513,15 +513,31 @@ input[type="checkbox"] {
   max-width: 380px;
 }
 
+/* A dialog element, less what the browser gives it. */
 .dialog-backdrop {
   position: fixed;
   inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: var(--text);
   z-index: 10;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 16px;
   background-color: color-mix(in srgb, var(--bg) 70%, transparent);
+}
+
+dialog.dialog-backdrop:not([open]) {
+  display: none;
+}
+
+.dialog-backdrop::backdrop {
+  background: none;
 }
 
 .dialog {

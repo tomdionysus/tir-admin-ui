@@ -35,7 +35,7 @@ function Topics() {
 | `StatusPill` | A state, coloured by the service's own map of state to `Tone` | `good`, `warn`, `bad` or `unknown`. A state not in the map is drawn plain |
 | `Messages` | What was done, or the error | `loadError` is for a failed read, `error` and `message` for a change |
 | `SecretOnce` | A secret the service gives once | The screen holds the `secret` and forgets it in `onDone`. With none it draws nothing |
-| `Confirm` | A dialog before a change | Escape and the backdrop cancel. `useConfirm` is the easier way to it |
+| `Confirm` | A dialog before a change | Escape and the backdrop cancel. It holds the focus while open and gives it back to what opened it. It is a native `dialog`, which jsdom may not open: test it in a browser. `useConfirm` is the easier way to it |
 | `SignIn` | A standalone UI's sign-in screen | By password when `onPassword` is given, by Lugh when `onLugh` is, or both |
 
 ## Hooks
