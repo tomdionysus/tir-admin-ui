@@ -27,7 +27,7 @@ project:
   status: alpha
   repository: https://github.com/tomdionysus/tir-admin-ui
   manifest: https://raw.githubusercontent.com/tomdionysus/tir-admin-ui/HEAD/LLMS.yaml
-  checked_against: "0.1.5"
+  checked_against: "0.1.6"
   license: GPL-3.0-only
   intent:
     goals:

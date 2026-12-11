@@ -7,10 +7,11 @@
 
 /** @jsxRuntime automatic */
 
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 // A confirmation in the UI's own idiom, not the browser's: what will happen, said plainly, and two
-// buttons. Escape or the backdrop cancels.
+// buttons. Escape or the backdrop cancels. The dialog element is the backdrop, the size of the window,
+// and what is seen as the dialog is in it.
 export function Confirm({
 	title,
 	children,
@@ -26,21 +27,34 @@ export function Confirm({
 	onConfirm: () => void;
 	onCancel: () => void;
 }) {
+	const shade = useRef<HTMLDialogElement>(null);
 	const cancel = useRef<HTMLButtonElement>(null);
-	useEffect(() => {
-		// The document the dialog is in, so that Escape is heard wherever the focus is.
-		const page = cancel.current?.ownerDocument;
-		cancel.current?.focus();
-		const key = (event: KeyboardEvent) => {
-			if (event.key === "Escape") onCancel();
+
+	// Escape closes the dialog by the browser's own hand. Not onClose: closing it below, when it is
+	// taken away, is no cancel. One closed and opened again at once, as strict mode does, is open by
+	// the time it is told.
+	useLayoutEffect(() => {
+		const dialog = shade.current;
+		const closed = () => {
+			if (!dialog?.open) onCancel();
 		};
-		page?.addEventListener("keydown", key);
-		return () => page?.removeEventListener("keydown", key);
+		dialog?.addEventListener("close", closed);
+		return () => dialog?.removeEventListener("close", closed);
 	}, [onCancel]);
 
+	// Opened once, however often the screen is drawn. The browser keeps the focus off the page behind,
+	// and close() gives it back to what had it, which needs the dialog still in the page: a layout
+	// effect ends before it is taken out, a plain effect after.
+	useLayoutEffect(() => {
+		const dialog = shade.current;
+		dialog?.showModal();
+		cancel.current?.focus();
+		return () => dialog?.close();
+	}, []);
+
 	return (
-		<div className="dialog-backdrop" onClick={onCancel}>
-			<div className="dialog" role="dialog" aria-modal="true" aria-label={title} onClick={event => event.stopPropagation()}>
+		<dialog className="dialog-backdrop" aria-label={title} ref={shade} onClick={onCancel}>
+			<div className="dialog" onClick={event => event.stopPropagation()}>
 				<h3>{title}</h3>
 				<div>{children}</div>
 				<div className="form-actions">
@@ -52,7 +66,7 @@ export function Confirm({
 					</button>
 				</div>
 			</div>
-		</div>
+		</dialog>
 	);
 }
 
