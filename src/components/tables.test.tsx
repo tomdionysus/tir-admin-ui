@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { useCursorPages, type Page } from "../hooks/useCursorPages";
 import { DataTable, type Column } from "./DataTable";
 import { DetailPanel } from "./DetailPanel";
+import { SecretOnce } from "./SecretOnce";
 import { StatusPill } from "./StatusPill";
 
 afterEach(cleanup);
@@ -76,6 +77,19 @@ describe("DataTable", () => {
 		expect(opened).not.toHaveBeenCalled();
 	});
 
+	it("shows what is open under its row, across the table, and says which rows are open", () => {
+		render(
+			<DataTable columns={columns} rows={topics} rowKey={row => row.name} onRowClick={() => {}} expanded={row => row.name === "lir/a" && <p>Retention</p>} />,
+		);
+		const row = screen.getByText("lir/a").closest("tr")!;
+		const under = screen.getByText("Retention").closest("tr")!;
+		expect(row.nextElementSibling).toBe(under);
+		expect(under.querySelector("td")!.colSpan).toBe(2);
+		expect(row.getAttribute("aria-expanded")).toBe("true");
+		expect(screen.getByText("lir/b").closest("tr")!.getAttribute("aria-expanded")).toBe("false");
+		expect(screen.getAllByRole("row")).toHaveLength(5);
+	});
+
 	it("does not stop at rows that open nothing", () => {
 		render(<DataTable columns={columns} rows={topics} rowKey={row => row.name} />);
 		expect(screen.getByText("lir/a").closest("tr")!.hasAttribute("tabindex")).toBe(false);
@@ -122,6 +136,18 @@ describe("DetailPanel", () => {
 		await act(async () => fireEvent.click(screen.getByRole("button", { name: "Copy Id" })));
 		expect(written).toHaveBeenCalledWith("c0ffee");
 		expect(screen.getByRole("button", { name: "Copy Id" }).textContent).toBe("Copied");
+	});
+});
+
+describe("SecretOnce", () => {
+	it("shows the secret until the person is done with it, and nothing without one", () => {
+		const done = vi.fn();
+		const { rerender, container } = render(<SecretOnce label="Its client secret, shown only now:" secret="s3cret" onDone={done} />);
+		expect(screen.getByText("s3cret").className).toBe("secret-once");
+		fireEvent.click(screen.getByRole("button", { name: "Done" }));
+		expect(done).toHaveBeenCalledOnce();
+		rerender(<SecretOnce label="Its client secret, shown only now:" secret={undefined} onDone={done} />);
+		expect(container.childElementCount).toBe(0);
 	});
 });
 

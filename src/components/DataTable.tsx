@@ -7,7 +7,7 @@
 
 /** @jsxRuntime automatic */
 
-import { useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { Fragment, useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 
 export type Column<Row> = {
 	key: string;
@@ -37,6 +37,7 @@ export function DataTable<Row>({
 	rowKey,
 	filterText,
 	onRowClick,
+	expanded,
 	paging,
 	empty = "Nothing here yet",
 	label,
@@ -47,6 +48,9 @@ export function DataTable<Row>({
 	// The text a row is found by; none: no filter box.
 	filterText?: (row: Row) => string;
 	onRowClick?: (row: Row) => void;
+	// What is open under a row, or nothing for a row that is closed. Which rows are open is the screen's
+	// to keep.
+	expanded?: (row: Row) => ReactNode;
 	paging?: Paging;
 	empty?: string;
 	label?: string;
@@ -107,13 +111,23 @@ export function DataTable<Row>({
 					</tr>
 				</thead>
 				<tbody>
-					{shown.map(row => (
-						<tr key={rowKey(row)} {...(onRowClick && opening(row, onRowClick))}>
-							{columns.map(column => (
-								<td key={column.key}>{column.render ? column.render(row) : String((row as Record<string, unknown>)[column.key] ?? "")}</td>
-							))}
-						</tr>
-					))}
+					{shown.map(row => {
+						const under = expanded?.(row);
+						return (
+							<Fragment key={rowKey(row)}>
+								<tr aria-expanded={expanded && Boolean(under)} {...(onRowClick && opening(row, onRowClick))}>
+									{columns.map(column => (
+										<td key={column.key}>{column.render ? column.render(row) : String((row as Record<string, unknown>)[column.key] ?? "")}</td>
+									))}
+								</tr>
+								{under && (
+									<tr className="expanded">
+										<td colSpan={columns.length}>{under}</td>
+									</tr>
+								)}
+							</Fragment>
+						);
+					})}
 					{rows !== undefined && shown.length === 0 && (
 						<tr>
 							<td colSpan={columns.length} className="muted">

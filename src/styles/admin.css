@@ -233,6 +233,12 @@ p {
   background-color: var(--surface-raised);
 }
 
+/* What is open under a row. */
+.data-table tr.expanded > td {
+  padding: 14px 10px;
+  background-color: var(--surface-raised);
+}
+
 .data-table input[type="number"] {
   width: 70px;
 }

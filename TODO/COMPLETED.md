@@ -81,3 +81,15 @@ Found by reading the source while writing `docs/components.md`, which says what 
 
 Gate: types clean, 75 of 75 tests, five of the six new ones seen to fail first; the sixth holds that a
 row which opens nothing takes no focus.
+
+## 2026-12-11: 0.1.5, what two projects had each written
+
+From a survey of the admin UIs of Lugh, Ilmarinen, tomcully.com and the build cluster; what it found is
+in `ACTIVE.md`.
+
+- `DataTable` takes `expanded`: what is open under a row, across the table.
+- `useAct` answers `busy`, so that a button can be pressed only once.
+- `SecretOnce`, offered by Lugh's session: a token or client secret shown only now.
+- `LLMS.yaml` gives the console's manifest, which is public now.
+
+Gate: types clean, 79 of 79 tests, the new ones seen to fail first.

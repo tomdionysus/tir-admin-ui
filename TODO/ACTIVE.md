@@ -2,15 +2,33 @@
 
 ## Resume here
 
-0.1.4 is public at https://github.com/tomdionysus/tir-admin-ui: `main`, `develop` and the tags. The
-forge holds the same (the remote `forge`; compared on 2026-12-10).
+0.1.5 is public at https://github.com/tomdionysus/tir-admin-ui: `main`, `develop` and the tags. The
+forge holds the same (the remote `forge`; compared on 2026-12-11).
 
 Next, in order:
 
-1. The console uses 0.1.2, and Lugh's dashboard and plugin 0.1.3, not yet public. Fix here what they
-   find next; each fix is a new tag, and the maintainer is asked before one is cut or pushed.
-2. When a service that uses the library is public, take "No service does yet" out of `LLMS.yaml`.
-3. When the console has its `LLMS.yaml` on GitHub's default branch, give its `manifest` in this one.
+1. Tell the Lugh, Ilmarinen, tomcully.com and Lir Development Cluster sessions what the survey found for
+   each (below). All four plan to move to the library, Lugh first, the rest after their current releases.
+2. Fix here what they and the console find. Each fix is a new tag, and the maintainer is asked before one
+   is cut or pushed.
+3. Take "No service does yet" out of `LLMS.yaml` when Lugh's use is public: with its next minor release,
+   which waits on Dannan 0.15.0. Lugh's session will say.
+
+The survey (2026-12-11, shared code and a few screens read, not every screen):
+
+- **In two projects, so taken in:** a row that opens in place (Lugh's Applications, tomcully.com's
+  Users); knowing that a change is under way (tomcully.com; Lugh's buttons can be pressed twice); a
+  secret shown once (Lugh; Ilmarinen's service makes such tokens).
+- **In one project, so left there until a second needs it:** the cluster dashboard's `Meter`, `StateDot`,
+  `Sparkline`, its "5m ago" times and its WebSocket stream; tomcully.com's `ConfirmButton`, theme switch,
+  list of a bulk change's outcomes, selection bar, `textarea` style and sideways-scrolling tables.
+- **Lugh:** its `QrCode`, offered by its session, stays there: nobody else needs one. Its Users and
+  Applications tables are written by hand, so their rows cannot be reached by keyboard. `DataTable` does
+  that.
+- **tomcully.com:** it is light by default and the library is dark only. The colours are custom
+  properties, so its own page can set light ones without a change here; in the console it would be dark.
+- **The cluster dashboard:** its own palette and class names, so it is a move of every screen.
+- **Ilmarinen:** hardly any interface yet, on Lugh's old copy. Nothing to take from it.
 
 Tell the Tir Admin session before any change to the contract: the console depends on its shape.
 
@@ -48,6 +66,11 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
   stays 1: only a comment in it changed.
 - **The library names its JSX runtime in each file** (this session, 2026-12-10). Reason: the alternative
   was a setting in every service on Vite 7, and its absence shows only when the page runs.
+- **A component comes in when a second project needs it** (this session, 2026-12-11; the maintainer may
+  overrule it). Reason: the library holds nothing that only one service needs, and a second use shows
+  which part is common.
+- **`useAct` says it is busy and does not refuse a second change** (this session, 2026-12-11). Reason:
+  a row of checkboxes ticked quickly would lose ticks with no word said. A button uses `disabled={busy}`.
 - Taken while building (the session, 2026-12-10; the maintainer may overrule them):
   - Nothing has the browser as a default argument, which breaks calls written for `@lugh/admin-ui`.
     Reason: the inversion-of-control rule; `docs/moving-from-lugh-admin-ui.md` lists each change.
@@ -63,7 +86,6 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
   changes.
 - Lugh's copy (`lugh/lugh/ui`) still exists and is what Lugh and its dependants use. Each moves when
   the maintainer says so to its session; until then a fix made there is not here.
-- The other projects' admin UIs have not been surveyed for common pieces. Only Lugh's has moved here.
 - No service but Lir documents an event stream, and the code of Louhi, Mimir and the others has none
   yet (looked for on 2026-12-10). One that adds a stream sends a comment more often than every 60
   seconds.
