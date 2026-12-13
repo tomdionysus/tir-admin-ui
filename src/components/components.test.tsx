@@ -127,6 +127,23 @@ describe.each(["the page", "a shadow root"])("useConfirm in %s", where => {
 		expect(changed).toHaveBeenCalledTimes(1);
 	});
 
+	it("opens a confirmation asked for again before the last one's close was told", async () => {
+		const { container, button, focused, open } = mount();
+		open();
+		const shut = container.querySelector("dialog")!;
+		const told = new Promise(resolve => shut.addEventListener("close", resolve, { once: true }));
+		// Escape shuts the dialog at once and tells of it in a later task; Enter on Ask comes between.
+		shut.close();
+		open();
+		await told;
+		await new Promise(resolve => requestAnimationFrame(resolve));
+		const dialog = container.querySelector("dialog");
+		expect(dialog?.open).toBe(true);
+		expect(focused()).toBe("Cancel");
+		fireEvent.click(button("Cancel"));
+		await expect.poll(() => container.querySelector(".dialog")).toBeNull();
+	});
+
 	it("leaves the focus where it is when the screen is drawn again", () => {
 		const { button, focused, open } = mount();
 		open();

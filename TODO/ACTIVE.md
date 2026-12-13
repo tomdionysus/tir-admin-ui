@@ -183,6 +183,9 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
 - 2026-12-13: another page or query keeps the rows in view, marked `aria-busy`, and only "Read again"
   or "Try again" clears them. Reason: the find box sits in the table, and redrawing "Reading" lost its
   focus at each key (Tir Admin, under the capability principle).
+- 2026-12-13: each `useConfirm` ask has its own `Confirm`, by a key. Reason: Escape shuts the dialog
+  at once but its close event comes in a later task; an ask between them met a dialog opened once
+  already, and the late close cancelled it (found by Tir Admin, its e2e test tir-admin 4a7e209).
 - 2026-12-13: a code edit is made with the Edit tool, not a script (the maintainer's hook); this
   session slipped, and keeps to it from here.
 

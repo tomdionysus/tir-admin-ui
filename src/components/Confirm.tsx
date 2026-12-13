@@ -71,11 +71,19 @@ export function Confirm({
 }
 
 // A confirmation held by a screen: ask() opens it for one change, which runs only when confirmed.
+// Each ask has a Confirm of its own. Escape shuts a dialog at once but tells of it in a later task, and
+// an ask that comes between would otherwise meet a dialog already opened once, and be cancelled by
+// the late close.
 export function useConfirm() {
-	const [pending, setPending] = useState<{ title: string; body: React.ReactNode; action: string; danger: boolean; run: () => void } | null>(null);
-	const ask = (title: string, body: React.ReactNode, action: string, run: () => void, danger = true) => setPending({ title, body, action, danger, run });
+	const asked = useRef(0);
+	const [pending, setPending] = useState<{ id: number; title: string; body: React.ReactNode; action: string; danger: boolean; run: () => void } | null>(null);
+	const ask = (title: string, body: React.ReactNode, action: string, run: () => void, danger = true) => {
+		asked.current += 1;
+		setPending({ id: asked.current, title, body, action, danger, run });
+	};
 	const dialog = pending ? (
 		<Confirm
+			key={pending.id}
 			title={pending.title}
 			action={pending.action}
 			danger={pending.danger}
