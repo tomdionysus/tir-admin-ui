@@ -37,6 +37,11 @@ describe("EventParser", () => {
 		expect(() => new EventParser(10).push("data:\n".repeat(11))).toThrow(/10 characters/);
 	});
 
+	it("holds an event of any length when given no limit, as the browser's EventSource does", () => {
+		const long = "x".repeat(16 * 1024 * 1024);
+		expect(new EventParser().push(`data: ${long}\n\n`)).toEqual([{ name: "message", data: long }]);
+	});
+
 	it("starts its count again at each event", () => {
 		const parser = new EventParser(10);
 		for (let sent = 0; sent < 5; sent++) expect(parser.push("data: 12345\n\n")).toEqual([{ name: "message", data: "12345" }]);
@@ -98,15 +103,15 @@ describe("bearerStream", () => {
 		const { stream, failed, ended } = open(service(401).request);
 		await vi.waitFor(() => expect(failed).toHaveBeenCalledTimes(1));
 		expect(stream.unauthorised).toBe(true);
-		expect(ended.mock.calls).toEqual([[undefined]]);
+		expect(ended.mock.calls).toEqual([[undefined, undefined]]);
 	});
 
 	it("passes on the level a 401 asks for", async () => {
 		const acr = "urn:lugh:acr:phr";
-		const { stream, failed, ended } = open(service(401, { "www-authenticate": `Bearer error="insufficient_user_authentication", acr_values="${acr}"` }).request);
+		const { stream, failed, ended } = open(service(401, { "www-authenticate": `Bearer error="insufficient_user_authentication", acr_values="${acr}", max_age=300` }).request);
 		await vi.waitFor(() => expect(failed).toHaveBeenCalledTimes(1));
 		expect(stream.unauthorised).toBe(true);
-		expect(ended.mock.calls).toEqual([[acr]]);
+		expect(ended.mock.calls).toEqual([[acr, 300]]);
 	});
 
 	it("is an error after a silence, which anything the service sends puts off", async () => {

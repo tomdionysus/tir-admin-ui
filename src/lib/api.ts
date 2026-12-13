@@ -18,7 +18,7 @@
 // 0 and code "timeout". The service may still have made the change it asked for.
 
 import type { Timer } from "../ports";
-import { stepUpAcr } from "./challenge";
+import { stepUp } from "./challenge";
 
 export type Versioned<T> = { value: T; etag: string };
 
@@ -42,8 +42,9 @@ const json = (body: unknown) => (body === undefined ? null : JSON.stringify(body
 
 export class ApiClient {
 	// Told when the service answers 401: the session has ended, wherever that was noticed, or, when
-	// `acr` is given, the service asks for a sign-on at that level (RFC 9470).
-	onUnauthorised: (acr?: string) => void = () => {};
+	// `acr` or `maxAge` is given, the service asks for a sign-on at that level or no older than that
+	// many seconds (RFC 9470).
+	onUnauthorised: (acr?: string, maxAge?: number) => void = () => {};
 	// Told when the service answers 403, with its error code: a step-up the UI may offer.
 	onForbidden: (code: string) => void = () => {};
 
@@ -118,7 +119,8 @@ export class ApiClient {
 		// Before the body is read: a 401 ends the session whatever comes with it.
 		if (response.status === 401) {
 			this._csrf = undefined;
-			this.onUnauthorised(stepUpAcr(response.headers.get("www-authenticate")));
+			const asked = stepUp(response.headers.get("www-authenticate"));
+			this.onUnauthorised(asked?.acr, asked?.maxAge);
 		}
 		if (response.status === 204) return { value: undefined as T, etag: version };
 

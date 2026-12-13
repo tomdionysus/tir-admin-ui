@@ -15,10 +15,15 @@ const PARAMETER = new RegExp(`[\\s,]*(${TOKEN})[ \\t]*=[ \\t]*(?:"((?:[^"\\\\]|\
 const SCHEME = new RegExp(`[\\s,]*${TOKEN}(?:[ \\t]+[\\w.~+/-]+=*[ \\t]*(?=,|$)|[ \\t]+|(?=,|$))`, "y");
 const END = /[\s,]*$/y;
 
-// The levels of assurance a step-up challenge (RFC 9470) asks for, as the service sent them: one, or
-// several separated by spaces. Undefined for any other 401, and for a header that cannot be read to
-// its end: it is then a plain one.
-export function stepUpAcr(header: string | null): string | undefined {
+// What a step-up challenge (RFC 9470) asks for: `acr`, the levels of assurance, as the service sent
+// them (one, or several separated by spaces), and `maxAge`, the oldest a sign-on may be, in seconds.
+// Either may be absent, not both.
+export type StepUp = { acr?: string; maxAge?: number };
+
+// The step-up a 401's WWW-Authenticate header asks for. Undefined for any other 401, and for a header
+// that cannot be read to its end: it is then a plain one. An age that is not a whole number of seconds
+// is left out.
+export function stepUp(header: string | null): StepUp | undefined {
 	if (header === null) return undefined;
 	const challenges: Map<string, string>[] = [];
 	let at = 0;
@@ -38,6 +43,11 @@ export function stepUpAcr(header: string | null): string | undefined {
 		} else if (next(SCHEME)) challenges.push(new Map());
 		else return undefined;
 	}
-	const stepUp = challenges.find(challenge => challenge.get("error") === "insufficient_user_authentication");
-	return stepUp?.get("acr_values") || undefined;
+	const asked = challenges.find(challenge => challenge.get("error") === "insufficient_user_authentication");
+	if (!asked) return undefined;
+	const acr = asked.get("acr_values") || undefined;
+	const age = asked.get("max_age") ?? "";
+	const maxAge = /^\d+$/.test(age) ? Number(age) : undefined;
+	if (acr === undefined && maxAge === undefined) return undefined;
+	return { ...(acr !== undefined && { acr }), ...(maxAge !== undefined && { maxAge }) };
 }

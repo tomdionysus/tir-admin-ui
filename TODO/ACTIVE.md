@@ -5,25 +5,31 @@
 0.1.6 is public at https://github.com/tomdionysus/tir-admin-ui: `main`, `develop` and the tags, and the
 same on the forge (compared on 2026-12-13; no branch named HEAD on either).
 
-In progress (2026-12-13): the screens every plugin shares, to Tir Admin's `docs/components.md`
-(tir-admin 42e2233) and the coordinator's brief
-(`../lir-develop-cluster/build/tir-admin-ui-brief-2026-12-13.md`), committed on `develop` and pushed to
-both remotes at the maintainer's word, with no tag: `Overview`, `dannanRoutes(service, { copy })`,
-`dannanSections(service)`, `useReading`, the strict readers (`src/lib/shapes.ts`), `ApiClient.read`,
-and their styles. Tir Admin's trial (8 of its 9 tests passed) found two faults, both fixed: a person
-with only `<service>:admin` saw no Dannan sections, and `duration` failed under
-`noUncheckedIndexedAccess`. Gate after the fixes: 148 tests, both type passes clean.
+In progress (2026-12-13): the capability audit's fixes (coordinator agreed each), uncommitted on
+`develop` past ba8257f:
+
+- Done, gate 152 tests, types clean: `stepUp(header)` answers a step-up's `{ acr, maxAge }`;
+  `onUnauthorised`, `BearerEvents`' callback and the contract's `reauthenticate` carry `maxAge` as a
+  second, optional argument; `lughSignInUrl` takes the step-up and sends `acr_values` and `max_age`;
+  the event parser has no length limit unless given one, and `BearerEvents` takes it. Docs updated.
+- Not started: `DataTable` and `useCursorPages` passing a sort and a filter to the request
+  (tir-admin's admin-api.md "Lists", in tir-admin develop at 65df4fc), Members asking for `sort=state,id`.
+
+The shared screens are on `develop` (b6a70db), and Tir Admin's full gate passed on them. Tir Admin's
+history was rewritten on 2026-12-13, so its older ids quoted here no longer exist: its develop is
+65df4fc and its `feature/shared-screens` 1fedc9c.
 
 Next, in order:
 
-1. Done 2026-12-13: Tir Admin's full gate passed on b6a70db (88 unit tests, and 35 end-to-end tests
-   in each of Chromium, Firefox and WebKit), and its components.md matches ours. Its side waits on
-   tir-admin's branch `feature/shared-screens` (047ae0e) until there is a tag to point at.
-2. 0.1.7 waits until Tir Admin's own release needs it (the coordinator's ruling, 2026-12-13: a version
-   exists only when a consumer will take it; the console is deferred behind Aonbharr), with the
-   coordinator's and the maintainer's yes. LLMS.yaml's `checked_against` moves with the tag.
-3. Fix here what the other users find; fixes go in the version in work.
-4. Take "No service does yet" out of `LLMS.yaml` when Lugh's use is public. Waits on Lugh's session.
+1. Tell Tir Admin of the contract's new `maxAge` (compatible: an older console ignores it), and ask
+   the coordinator to put "honour `max_age`" on Lugh's plan (Lugh is stopped; its plan is not ours to
+   write).
+2. Sort and filter through `DataTable` and `useCursorPages`, red first; Members by `sort=state,id`.
+3. Ask the maintainer to commit and push both.
+4. 0.1.7 waits until Tir Admin's own release needs it (the coordinator's ruling, 2026-12-13), with the
+   coordinator's and the maintainer's yes. LLMS.yaml's `checked_against` moves with the tag, and
+   LLMS.yaml is brought up to these changes before it.
+5. Take "No service does yet" out of `LLMS.yaml` when Lugh's use is public. Waits on Lugh's session.
 
 Planned for 0.1.7, everything there is (no descope proposed):
 
@@ -31,11 +37,11 @@ Planned for 0.1.7, everything there is (no descope proposed):
   strict readers and `ApiClient.read`. Built and on `develop` (b6a70db).
 - A section's scope as a list of scopes, any one of which will do. On `develop`.
 - From the capability audit (2026-12-13), agreed with the coordinator:
-  - `BearerEvents` takes `longest`, the longest event, which plugins could not raise.
-  - A step-up challenge's `max_age` (RFC 9470) is carried through `reauthenticate` to the sign-in
+  - Done: `BearerEvents` takes `longest`, and there is no limit unless given.
+  - Done: a step-up challenge's `max_age` (RFC 9470) is carried through `reauthenticate` to the sign-in
     request. Lugh's sign-in honouring it is Lugh's, and waits there while Lugh is stopped.
   - `DataTable` and `useCursorPages` pass a sort and a filter through to the request, so the service
-    orders and filters the whole list (tir-admin's admin-api.md "Lists", develop 794b40c); a change of
+    orders and filters the whole list (tir-admin's admin-api.md "Lists", in tir-admin develop at 65df4fc); a change of
     either starts from the first page. Members then ask for `sort=state,id` rather than sorting the
     page shown.
 
@@ -160,6 +166,12 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
   (`tsconfig.source.json`, in `npm run typecheck`), because consumers compile it with that flag and
   `duration` failed there. Tests are left out of that pass: they index freely and no consumer compiles
   them.
+
+- 2026-12-13: the event parser's default limit of 4 MiB is gone, not raised. No one could show that no
+  legitimate event meets 4 MiB, and the browser's EventSource, the reference for a stream, has no
+  limit; a plugin that wants a bound gives `BearerEvents` one.
+- 2026-12-13: `maxAge` is a second optional argument of `onUnauthorised` and `reauthenticate`
+  rather than an object in place of `acr`, so every plugin and console of 0.1.6 goes on working.
 
 ## Open
 

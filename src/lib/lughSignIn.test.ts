@@ -49,6 +49,18 @@ describe("lughSignInUrl", () => {
 
 		const again = new URL(await lughSignInUrl(config, memory(), webEntropy));
 		expect(again.searchParams.get("state")).not.toBe(url.searchParams.get("state"));
+		expect(url.searchParams.has("acr_values")).toBe(false);
+		expect(url.searchParams.has("max_age")).toBe(false);
+	});
+
+	it("asks for the level and the age a step-up challenge named, as it named them", async () => {
+		const acr = "urn:lugh:acr:phr urn:lugh:acr:mfa";
+		const url = new URL(await lughSignInUrl(config, memory(), webEntropy, { acr, maxAge: 0 }));
+		expect(url.searchParams.get("acr_values")).toBe(acr);
+		expect(url.searchParams.get("max_age")).toBe("0");
+		const ageless = new URL(await lughSignInUrl(config, memory(), webEntropy, { maxAge: 300 }));
+		expect(ageless.searchParams.has("acr_values")).toBe(false);
+		expect(ageless.searchParams.get("max_age")).toBe("300");
 	});
 });
 

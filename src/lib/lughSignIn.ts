@@ -6,6 +6,7 @@
 //
 
 import type { Entropy } from "../ports";
+import type { StepUp } from "./challenge";
 
 // Signing in by Lugh, the stack's directory: OpenID Connect's authorization code flow with PKCE
 // (RFC 7636, S256). The browser goes to Lugh with a challenge and a state, and comes back with a
@@ -38,8 +39,9 @@ export async function challengeOf(verifier: string, entropy: Entropy): Promise<s
 }
 
 // Where the browser goes to sign in by Lugh; the verifier and state are kept in `storage` for the
-// way back. 32 random bytes of verifier, 16 of state.
-export async function lughSignInUrl(config: LughSignInConfig, storage: Storage, entropy: Entropy): Promise<string> {
+// way back. 32 random bytes of verifier, 16 of state. Given what a step-up challenge asked for, it asks
+// Lugh for that level (`acr_values`) and a sign-on no older than that (`max_age`).
+export async function lughSignInUrl(config: LughSignInConfig, storage: Storage, entropy: Entropy, stepUp: StepUp = {}): Promise<string> {
 	const verifier = base64url(entropy.bytes(32));
 	const state = base64url(entropy.bytes(16));
 	storage.setItem(KEY, JSON.stringify({ verifier, state, redirectUri: config.redirectUri }));
@@ -51,6 +53,8 @@ export async function lughSignInUrl(config: LughSignInConfig, storage: Storage, 
 	url.searchParams.set("state", state);
 	url.searchParams.set("code_challenge", await challengeOf(verifier, entropy));
 	url.searchParams.set("code_challenge_method", "S256");
+	if (stepUp.acr !== undefined) url.searchParams.set("acr_values", stepUp.acr);
+	if (stepUp.maxAge !== undefined) url.searchParams.set("max_age", String(stepUp.maxAge));
 	return url.toString();
 }
 

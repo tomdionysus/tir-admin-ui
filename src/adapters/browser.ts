@@ -26,15 +26,16 @@ const chance = () => Math.random();
 export const cookieEvents: Events = { after: browserTimer.after, chance, open: url => new EventSource(url) };
 
 // Streams signed with a token: for a plugin, whose service is on another origin. `onUnauthorised` is
-// told when the service answers 401, with the level of assurance it asks for, if it asks for one;
-// `silence` is the longest wait for it to send anything.
+// told when the service answers 401, with the level of assurance and the oldest sign-on it asks for,
+// if it asks for a step-up; `silence` is the longest wait for it to send anything. `longest`, the
+// longest event in characters, is unbounded unless given, as it is for the browser's EventSource.
 export class BearerEvents implements Events {
 	readonly after = browserTimer.after;
 	readonly chance = chance;
 	readonly open: Events["open"];
 
-	constructor(bearer: () => Promise<string>, onUnauthorised: (acr?: string) => void, silence = 60000) {
-		this.open = bearerStream({ request: browserFetch, timer: browserTimer, bearer, onUnauthorised, silence });
+	constructor(bearer: () => Promise<string>, onUnauthorised: (acr?: string, maxAge?: number) => void, silence = 60000, longest?: number) {
+		this.open = bearerStream({ request: browserFetch, timer: browserTimer, bearer, onUnauthorised, silence, ...(longest !== undefined && { longest }) });
 	}
 }
 

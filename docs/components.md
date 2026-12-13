@@ -88,12 +88,13 @@ class LirApi extends ApiClient {
 - A refusal is an `ApiError`, with the `status`, and the `code` and `message` the service gave as
   `{ "error": { "code", "message" } }`. `errorOf` makes any error a line of text.
 - Under a session cookie, a subclass overrides `ensureCsrf` to read the session and call `setCsrf`.
-- `onUnauthorised` is called on a 401 and `onForbidden`, with the error's code, on a 403.
+- `onUnauthorised(acr, maxAge)` is called on a 401, with what a step-up challenge asked for, and `onForbidden`, with the error's code, on a 403.
 
 ## Signing in by Lugh
 
 For a standalone UI. `lughSignInUrl` answers where to send the browser, and keeps what the way back
-needs in the storage it is given. `finishLughSignIn`, on the page Lugh returns to, answers a
+needs in the storage it is given. Given a step-up's `{ acr, maxAge }`, it asks Lugh for that level and a sign-on no older than that.
+`finishLughSignIn`, on the page Lugh returns to, answers a
 `LughCode` for the service's back end to exchange, or an `error`. `challengeOf` is the PKCE challenge
 alone.
 

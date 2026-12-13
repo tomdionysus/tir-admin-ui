@@ -7,7 +7,7 @@ source, and hands them down.
 | --- | --- | --- |
 | Requests | `new Api(browserFetch, browserTimer)` | `new Api(browserFetch, browserTimer, host.apiBase, () => host.accessToken())` |
 | Signed by | session cookie and CSRF token | bearer token |
-| Events | `cookieEvents` | `new BearerEvents(() => host.accessToken(), acr => host.reauthenticate(acr))` |
+| Events | `cookieEvents` | `new BearerEvents(() => host.accessToken(), (acr, maxAge) => host.reauthenticate(acr, maxAge))` |
 | Shell | `<AdminShell ...>` | `<AdminShell embedded ...>` |
 | Styles | `import "tir-admin-ui/styles/all.css"` | `import styles from "tir-admin-ui/styles/all.css?inline"` |
 
@@ -79,20 +79,25 @@ root.adoptedStyleSheets = [sheet];
 Set the client's `onUnauthorised` as `BearerEvents` is given it:
 
 ```ts
-api.onUnauthorised = acr => host.reauthenticate(acr);
+api.onUnauthorised = (acr, maxAge) => host.reauthenticate(acr, maxAge);
 ```
 
-`acr` is there when the service refused the sign-on as too weak (RFC 9470): a 401 with
-`WWW-Authenticate: Bearer error="insufficient_user_authentication", acr_values="urn:lugh:acr:phr"`.
-It is the value of `acr_values` as sent. For any other 401, or a header that cannot be read, it is
-undefined. A `max_age` in the challenge is not passed on.
+`acr` and `maxAge` are there when the service refused the sign-on as too weak or too old (RFC
+9470): a 401 with `WWW-Authenticate: Bearer error="insufficient_user_authentication",
+acr_values="urn:lugh:acr:phr", max_age=300`. `acr` is the value of `acr_values` as sent, and `maxAge`
+the seconds of `max_age`; either may come alone. For any other 401, or a header that cannot be read,
+both are undefined. A standalone UI passes the same to `lughSignInUrl` as its fourth argument, and
+`stepUp(header)` reads them from a header itself.
 
 The embedded shell draws the sections and the status. The console's bar has the wordmark, the account
 and the way out. It fills the height of what holds it.
 
 The service is on another origin than the console, so it answers CORS for what the client sends and
 reads: the headers `Authorization`, `Content-Type` and `If-Match`, every method its API uses, and
-`ETag` and `WWW-Authenticate` exposed. Without `ETag`, a versioned change is sent with an empty
+`ETag` and `WWW-Authenticate` exposed.
+
+An event has no length limit, as with the browser's own EventSource. `BearerEvents` takes the
+longest event in characters as its fourth argument, for a plugin that wants a bound. Without `ETag`, a versioned change is sent with an empty
 `If-Match`; without `WWW-Authenticate`, a step-up looks like any other 401.
 
 ## Roboto

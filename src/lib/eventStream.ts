@@ -9,13 +9,14 @@
 // header, so the stream is read through fetch.
 
 import type { EventStream, Timer } from "../ports";
-import { stepUpAcr } from "./challenge";
+import { stepUp } from "./challenge";
 
 export type ServerEvent = { name: string; data: string };
 
 // Splits a stream's text into events, whatever the pieces it arrives in. Comments, ids and retry
-// times are passed over: useEvents keeps its own time. It throws rather than hold more than `longest`
-// characters of one event.
+// times are passed over: useEvents keeps its own time. Given `longest`, it throws rather than hold
+// more than that many characters of one event; without it, like the browser's EventSource, it holds
+// an event of any length.
 export class EventParser {
 	private readonly _longest: number;
 	private _rest = "";
@@ -24,7 +25,7 @@ export class EventParser {
 	// The characters in _data, with one for each line's end.
 	private _held = 0;
 
-	constructor(longest: number) {
+	constructor(longest: number = Infinity) {
 		this._longest = longest;
 	}
 
@@ -65,17 +66,19 @@ export type BearerStreams = {
 	timer: Timer;
 	// Answers the token of the moment; asked at each opening.
 	bearer: () => Promise<string>;
-	// Told when the service answers 401, with the level of assurance it asks for, if it asks for one.
-	onUnauthorised: (acr?: string) => void;
+	// Told when the service answers 401, with the level of assurance and the oldest sign-on it asks for,
+	// if it asks for a step-up.
+	onUnauthorised: (acr?: string, maxAge?: number) => void;
 	// The longest wait, in milliseconds, for the service to send anything at all, a comment included.
 	silence: number;
-	// The longest event, in characters.
+	// The longest event, in characters; without it, an event of any length, as the browser's
+	// EventSource takes.
 	longest?: number;
 };
 
 // Streams signed with a bearer token. One that ends, however it ends, is an error, as it is to an
 // EventSource; so is one that falls silent.
-export function bearerStream({ request, timer, bearer, onUnauthorised, silence, longest = 4 * 1024 * 1024 }: BearerStreams): (url: string) => EventStream {
+export function bearerStream({ request, timer, bearer, onUnauthorised, silence, longest }: BearerStreams): (url: string) => EventStream {
 	return url => {
 		const stop = new AbortController();
 		const target = new EventTarget();
@@ -103,7 +106,8 @@ export function bearerStream({ request, timer, bearer, onUnauthorised, silence, 
 			const answer = await request(url, { headers, credentials: "omit", cache: "no-store", signal: stop.signal });
 			if (answer.status === 401) {
 				stream.unauthorised = true;
-				onUnauthorised(stepUpAcr(answer.headers.get("www-authenticate")));
+				const asked = stepUp(answer.headers.get("www-authenticate"));
+				onUnauthorised(asked?.acr, asked?.maxAge);
 			}
 			if (!answer.ok || !answer.body || !answer.headers.get("content-type")?.startsWith("text/event-stream")) return;
 			heard();

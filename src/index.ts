@@ -14,6 +14,7 @@ export type { Entropy, Events, EventStream, Timer } from "./ports";
 
 export { ApiClient, ApiError, errorOf, type Versioned } from "./lib/api";
 export { when } from "./lib/format";
+export { stepUp, type StepUp } from "./lib/challenge";
 export { challengeOf, finishLughSignIn, lughSignInUrl, type LughCode, type LughSignInConfig } from "./lib/lughSignIn";
 export { visible, type Section } from "./lib/sections";
 

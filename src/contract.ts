@@ -40,10 +40,11 @@ export type PluginHost = {
 	// A current access token for this service alone. Ask for one for each request and keep none: the
 	// console answers from memory while the token is good. Rejects when the sign-on has ended.
 	accessToken(): Promise<string>;
-	// Leave to sign on again, at `acr` when the service asked for more assurance, and come back to
-	// the same address. `acr` is Lugh's full name for the level, or several separated by spaces, passed
-	// on as the service sent it.
-	reauthenticate(acr?: string): void;
+	// Leave to sign on again, at `acr` when the service asked for more assurance, and no longer ago
+	// than `maxAge` seconds when it asked for a recent sign-on, and come back to the same address.
+	// `acr` is Lugh's full name for the level, or several separated by spaces, passed on as the service
+	// sent it. A console of before `maxAge` ignores it.
+	reauthenticate(acr?: string, maxAge?: number): void;
 	log: PluginLog;
 };
 

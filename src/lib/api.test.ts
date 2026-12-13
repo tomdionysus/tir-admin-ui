@@ -96,8 +96,12 @@ describe("ApiClient", () => {
 
 	it("passes on the level a 401 asks for, once and before the body is read, and nothing for a plain one", async () => {
 		const acr = "urn:lugh:acr:phr";
-		const stepUp = { "www-authenticate": `Bearer error="insufficient_user_authentication", acr_values="${acr}"` };
-		const ways: [Record<string, string>, string | undefined][] = [[stepUp, acr], [{ "www-authenticate": 'Bearer error="invalid_token"' }, undefined], [{}, undefined]];
+		const stepUp = { "www-authenticate": `Bearer error="insufficient_user_authentication", acr_values="${acr}", max_age=300` };
+		const ways: [Record<string, string>, (string | number | undefined)[]][] = [
+			[stepUp, [acr, 300]],
+			[{ "www-authenticate": 'Bearer error="invalid_token"' }, [undefined, undefined]],
+			[{}, [undefined, undefined]],
+		];
 		for (const [headers, asked] of ways) {
 			// The body never ends, so only what is done before reading it is seen.
 			const endless = async () => new Response(new ReadableStream(), { status: 401, headers: { "content-type": "application/json", ...headers } });
@@ -111,7 +115,7 @@ describe("ApiClient", () => {
 			await vi.waitFor(() => expect(ended).toHaveBeenCalled());
 			timer.step(30000);
 			await refused;
-			expect(ended.mock.calls).toEqual([[asked]]);
+			expect(ended.mock.calls).toEqual([asked]);
 			expect(forbidden).not.toHaveBeenCalled();
 		}
 	});
