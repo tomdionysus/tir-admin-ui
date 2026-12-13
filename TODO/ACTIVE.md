@@ -10,7 +10,9 @@ LLMS.yaml checker at levels 1 and 2 (103ee3f); the coordinator was told.
 
 On `develop`, on both remotes: the shared screens (b6a70db), the capability fixes (ac0babe, 152
 tests), the whole-list sort, filters and search (aa2e907, 156 tests), and search and a state filter
-on the shared screens with rows kept while reading and replaced reads aborted (9710dd7, 163 tests).
+on the shared screens with rows kept while reading and replaced reads aborted (9710dd7, 163 tests),
+and each confirmation with a dialog of its own (1ef5c71, 165 tests). Tir Admin has both, green in
+Chromium, Firefox and WebKit (its feature/shared-screens at ed02c48).
 Tir Admin has 9710dd7: it wires `TimerContext` in its stand-in's root and makes the stand-in honour
 `sort`, `filter[state]` and `q`, red first, and adds the signal to its contract doc. The
 coordinator has "honour max_age and acr_values" on its list for Lugh. Tir Admin's history was
