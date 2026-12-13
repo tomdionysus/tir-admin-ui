@@ -75,6 +75,11 @@ export class ApiClient {
 	// Called before a change when no CSRF token is held: a subclass reads the session (which sets it).
 	protected async ensureCsrf(): Promise<void> {}
 
+	// A read of a path's JSON, as the shared screens make it of any service.
+	async read<T = unknown>(path: string): Promise<T> {
+		return (await this.send<T>("GET", path)).value;
+	}
+
 	// A change: a CSRF token first, then the request; the answer's value.
 	protected async change<T = void>(method: string, path: string, body?: unknown, etag?: string): Promise<T> {
 		if (!this._bearer && !this.hasCsrf()) await this.ensureCsrf();

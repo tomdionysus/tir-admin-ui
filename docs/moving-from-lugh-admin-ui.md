@@ -14,4 +14,5 @@ nothing reaches for the browser by itself: the UI's root hands it over.
 | `finishLughSignIn(search, storage?)` | `finishLughSignIn(search, storage)` |
 | `challengeOf(verifier)` | `challengeOf(verifier, webEntropy)` |
 | `DetailPanel` copies by itself | `onCopy={copyText}`, or there is no copy button |
+| `Confirm` draws a `div` and hears a `keydown` of Escape anywhere | a native `dialog`: a test needs a real browser and a real key press |
 | `AdminShell` shows the page's host | `host={window.location.host}`, or it shows none |

@@ -104,4 +104,6 @@ The Tir Admin session tried 0.1.5 in the console on Chromium, Firefox and WebKit
 - Drawing the screen again moved the focus back to Cancel. Found while testing the others.
 
 Gate: types clean, 86 of 86 tests in Chromium, those for the three faults seen to fail first, on the page
-and in a shadow root. Not proved here: Firefox and WebKit.
+and in a shadow root. The Tir Admin session then passed it in the console on Chromium, Firefox and
+WebKit, mounted and standalone: Tab, and the focus after Escape. Not proved in Firefox and WebKit: the
+focus after Cancel, the shade and confirming, and the redraw.

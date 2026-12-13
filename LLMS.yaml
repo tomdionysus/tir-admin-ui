@@ -217,15 +217,18 @@ components:
     path: src/layout/
     interfaces: [Component API]
   - name: Screens
-    description: The sign-in screen.
+    description: >-
+      The sign-in screen, and the screens every plugin shares: the Overview and
+      the Dannan screens (members, peers, partition, clock), to Tir Admin's
+      components contract.
     path: src/screens/
     interfaces: [Component API]
   - name: Hooks
-    description: Loading, acting, paging and following a service's events.
+    description: Loading, acting, paging, a shared screen's reading in its four states, and following a service's events.
     path: src/hooks/
     interfaces: [Component API]
   - name: Library
-    description: The API client, the bearer event stream and the browser's part of signing in by Lugh.
+    description: The API client, the strict readers of the shared answers, the bearer event stream and the browser's part of signing in by Lugh.
     path: src/lib/
     interfaces: [Component API]
   - name: Adapters

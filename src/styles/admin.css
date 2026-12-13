@@ -574,3 +574,42 @@ dialog.dialog-backdrop:not([open]) {
   flex-wrap: wrap;
   gap: 6px;
 }
+
+/* The shared screens: a value worth copying beside its button, a reading drawn large, a node's
+   checks, and text in a tone. */
+.copyable {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reading-large .pill {
+  padding: 6px 18px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.checks li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.you-name {
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.tone.good { color: var(--good); }
+.tone.warn { color: var(--warn); }
+.tone.bad { color: var(--bad); }
+.tone.unknown { color: var(--unknown); }

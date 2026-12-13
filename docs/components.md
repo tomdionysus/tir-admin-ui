@@ -29,14 +29,35 @@ function Topics() {
 | | What it is for | Good to know |
 | --- | --- | --- |
 | `AdminShell` | The bar, the sections, who is signed in, and the page around every screen | `embedded` leaves the wordmark, the account, the way out and the footer to the console. `signOut` is a form posted to the service, or a callback |
-| `NavBar` | The sections alone; `AdminShell` has it already | Shows a `Section` only to someone with its `scope`; one without a scope is everyone's |
+| `NavBar` | The sections alone; `AdminShell` has it already | Shows a `Section` only to someone with its `scope`, or with any one of a list of scopes; one without a scope is everyone's |
 | `DataTable` | Rows of records | A column sorts when it has `sortBy`. The filter box is there when `filterText` is given. Both work on the rows given, so on one page of a paged list. `rows` undefined is still loading; an empty list shows `empty`. With `onRowClick` a row opens by a click, or by Enter when it has the focus; a link, a button or a field in the row keeps its own clicks. `expanded` gives what is open under a row, or nothing for a closed one; the screen keeps which are open |
 | `DetailPanel` | One record's fields | A field with `copy` has a button when `onCopy` is given: `copyText` in a browser |
 | `StatusPill` | A state, coloured by the service's own map of state to `Tone` | `good`, `warn`, `bad` or `unknown`. A state not in the map is drawn plain |
 | `Messages` | What was done, or the error | `loadError` is for a failed read, `error` and `message` for a change |
 | `SecretOnce` | A secret the service gives once | The screen holds the `secret` and forgets it in `onDone`. With none it draws nothing |
-| `Confirm` | A dialog before a change | Escape and the backdrop cancel. It holds the focus while open and gives it back to what opened it. It is a native `dialog`, which jsdom may not open: test it in a browser. `useConfirm` is the easier way to it |
+| `Confirm` | A dialog before a change | Escape and the backdrop cancel. It holds the focus while open and gives it back to what opened it. It is a native `dialog`, which jsdom 29 cannot open: test it in a browser. `useConfirm` is the easier way to it |
 | `SignIn` | A standalone UI's sign-in screen | By password when `onPassword` is given, by Lugh when `onLugh` is, or both |
+
+## The screens every plugin shares
+
+Built to Tir Admin's contract, `docs/components.md` in the console's repository, which says what each
+shows; the routes they read are in its `docs/admin-api.md`.
+
+```tsx
+const routes = [{ index: true, element: <Overview service="lir" copy={copyText} dannan /> }, ...dannanRoutes("lir", { copy: copyText })];
+const sections = [{ to: "", label: "Overview" }, ...dannanSections("lir")];
+```
+
+- `Overview`: You, This node and The cluster, read at once, each failing alone; `dannan` adds the
+  partition and the clock, each linking to its screen.
+- `dannanRoutes(service, { copy })`: `dannan/members`, `dannan/peers`, `dannan/partition` and
+  `dannan/clock`. `dannanSections(service)` gives their sections, at scope `<service>:read` or `<service>:admin`, since admin gives read.
+- `service` is the service's name, not its cluster's id: a 403 names `<service>:read` and `<service>:admin`. `copy` is
+  optional; without it an id is plain text.
+- Each reading is in one of four states: reading, read, refused (a 403) and failed (a 401 included),
+  with "Try again". An answer of another shape fails, naming the field; a field not known is let by,
+  and a known field holding a value not listed (a new state) is drawn plain.
+  Nothing polls: "Read again" is in each heading.
 
 ## Hooks
 
@@ -47,6 +68,7 @@ function Topics() {
 | `useCursorPages(load, deps)` | `items`, `error`, `reload`, and the paging | `load` is given a cursor and answers a `Page`: `items`, and `next` or null. The whole answer fits `DataTable`'s `paging`. A change of `deps` starts from the first page |
 | `useAct(after)` | `act`, `error`, `message`, `busy` | `act(change, done)` answers whether it worked, says `done`, then runs `after`, usually a `reload`. `busy` until all of it has ended: give it to a button as `disabled`. A second change is not refused |
 | `useConfirm()` | `ask`, `dialog` | Draw `dialog` in the screen. `ask(title, body, action, run, danger)` runs `run` only when confirmed; `danger` is true unless said |
+| `useReading(load, deps)` | `reading`, `again`, `paging(next)` | A shared screen's reading: `reading`, then `read` with the `value`, `refused` on a 403 or `failed` with the `message`. `again` reads afresh and keeps nothing. `load` is given the cursor of the page shown; `paging` fits `DataTable` |
 | `useEvents(url, onEvent, options)` | `connected`, `error` | Each event's data as JSON. `options.events` names the events. An undefined `url` opens nothing. Throws without an `EventsContext` above it |
 
 ## The client
@@ -78,6 +100,8 @@ alone.
 ## Small things
 
 - `when(time)`: an RFC 3339 time as the person's own clock shows it.
+- `ApiClient.read(path)`: a GET of any path, answering the parsed body, for a screen that cannot
+  assume the service's own subclass.
 - `visible(sections, scopes)`: the sections a person may read.
 - The adapters (`browserFetch`, `browserTimer`, `cookieEvents`, `BearerEvents`, `webEntropy`,
   `copyText`) and the ports they fill (`Timer`, `Events`, `EventStream`, `Entropy`) are in
@@ -94,6 +118,7 @@ alone.
 | `form-error`, `form-saved`, `muted`, `mono` | Text |
 | `notice`, `notice warn` | Something to know before going on |
 | `secret-once`, `chips` | A secret shown once; a row of pills |
+| `tone good`, `tone warn`, `tone bad`, `tone unknown`, `copyable`, `reading-large`, `checks` | Text in a verdict's colour; an id with its copy button; a reading drawn large; a list of checks |
 
 Colours and sizes are custom properties, listed at the top of `src/styles/admin.css`: use `var(--good)`
 and the like rather than a colour. The library is dark only.

@@ -2,18 +2,35 @@
 
 ## Resume here
 
-0.1.6 is public at https://github.com/tomdionysus/tir-admin-ui: `main`, `develop` and the tags. The
-forge holds the same (the remote `forge`; compared on 2026-12-11).
+0.1.6 is public at https://github.com/tomdionysus/tir-admin-ui: `main`, `develop` and the tags, and the
+same on the forge (compared on 2026-12-13; no branch named HEAD on either).
+
+In progress (2026-12-13): the screens every plugin shares, to Tir Admin's `docs/components.md`
+(tir-admin 42e2233) and the coordinator's brief
+(`../lir-develop-cluster/build/tir-admin-ui-brief-2026-12-13.md`), committed on `develop` and pushed to
+both remotes at the maintainer's word, with no tag: `Overview`, `dannanRoutes(service, { copy })`,
+`dannanSections(service)`, `useReading`, the strict readers (`src/lib/shapes.ts`), `ApiClient.read`,
+and their styles. Tir Admin's trial (8 of its 9 tests passed) found two faults, both fixed: a person
+with only `<service>:admin` saw no Dannan sections, and `duration` failed under
+`noUncheckedIndexedAccess`. Gate after the fixes: 148 tests, both type passes clean.
 
 Next, in order:
 
-1. Nothing is in progress. The Tir Admin session takes 0.1.6 and adds the dialog's focus to the console's
-   browser test. Lugh's `develop` is on 0.1.5; Ilmarinen, tomcully.com and the cluster dashboard plan to
-   move after their current releases, and know what the survey (below) has for each.
-2. Fix here what they and the console find. Each fix is a new tag, and the maintainer is asked before one
-   is cut or pushed.
-3. Take "No service does yet" out of `LLMS.yaml` when Lugh's use is public: with its next minor release,
-   which waits on Dannan 0.15.0. Lugh's session will say.
+1. Tir Admin runs its full gate in three browsers against `develop`, moves the console and the
+   stand-in plugin onto it, and changes its components.md to the scope union. Fixed here if it finds
+   more.
+2. 0.1.7 waits until Tir Admin's own release needs it (the coordinator's ruling, 2026-12-13: a version
+   exists only when a consumer will take it; the console is deferred behind Aonbharr). It then folds in
+   whatever has landed, with the coordinator's and the maintainer's yes. LLMS.yaml's `checked_against`
+   moves with the tag.
+3. Fix here what the other users find.
+4. Fix here what the other users find, each fix a tag asked for as above.
+4. Take "No service does yet" out of `LLMS.yaml` when Lugh's use is public. Waits on Lugh's session.
+
+Who uses it: the console, whose browser test passes with 0.1.6; Lugh's dashboard, with 0.1.5 on its
+`develop`, not public yet. Ilmarinen, tomcully.com and the cluster dashboard plan to move after their
+current releases, each in its own session. Every Tir stack plugin but Macha's is to be built on it
+(the maintainer, 2026-12-13; `../lir-develop-cluster/TODO/2026-12-13-admin-plugins.md`).
 
 The survey (2026-12-11, shared code and a few screens read, not every screen):
 
@@ -23,8 +40,8 @@ The survey (2026-12-11, shared code and a few screens read, not every screen):
 - **In one project, so left there until a second needs it:** the cluster dashboard's `Meter`, `StateDot`,
   `Sparkline`, its "5m ago" times and its WebSocket stream; tomcully.com's `ConfirmButton`, theme switch,
   list of a bulk change's outcomes, selection bar, `textarea` style and sideways-scrolling tables.
-- **Lugh:** its `QrCode`, offered by its session, stays there: nobody else needs one. Its tables
-  are on `DataTable` since 0.1.5.
+- **Lugh:** its `QrCode`, offered by its session, stays there: nobody else needs one. Its link to
+  enrol keeps Lugh's own notice, as it has no Done button.
 - **tomcully.com:** it is light by default and the library is dark only. The colours are custom
   properties, so its own page can set light ones without a change here; in the console it would be dark.
 - **The cluster dashboard:** its own palette and class names, so it is a move of every screen.
@@ -43,6 +60,12 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
 - **Every commit and tag on GitHub is on the forge too, and a branch merged on both servers is deleted
   from both** (the maintainer, 2026-12-10). A push the maintainer approves to GitHub goes to the forge
   as well. Nothing is forced there: if the two differ, stop and say so.
+
+- **No tag, version bump or release without the coordinator's fresh yes as well as the maintainer's**
+  (the maintainer, 2026-12-13, through the Lir Development Cluster session).
+
+- **No repeated test runs to gain confidence** (the maintainer, 2026-12-11, through the Lir Development
+  Cluster session). `CONTRIBUTING.md` has the rule. No test here relied on repetition.
 
 ## Decisions
 
@@ -82,13 +105,32 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
   - The styles are one file. Reason: a component's own CSS import goes to the page, where a shadow
     root does not see it.
 
+- **The shared screens take the service's name and an optional `copy`** (agreed with Tir Admin,
+  2026-12-13, its doc changed to match). Reason: a 403 must name `<service>:read`, which neither the
+  routes nor the cluster's id knew; and the clipboard is reached only through the root.
+- **A shared screen reads strictly but draws an unlisted value plain** (this session, 2026-12-13).
+  Reason: a field of the wrong kind is a broken answer, but a newer Dannan may add a state, and
+  refusing the whole screen for it would hide everything else.
+- **`useReading` beside `useLoad`, not a change to it** (this session, 2026-12-13). Reason: the shared
+  screens need the 403 apart and nothing kept across a reading; `useLoad` keeps the last value on
+  purpose, and its users rely on that.
+
+- 2026-12-13: a section's `scope` may be a list, any one of which will do. A service's reading routes
+  take `<service>:read` or `<service>:admin` (admin gives read), and someone holding only the admin
+  scope saw no Dannan sections. A union keeps every plain-string section as it was; Tir Admin
+  preferred it to a separate `anyOf` field.
+- 2026-12-13: the library's source is type-checked a second time with `noUncheckedIndexedAccess`
+  (`tsconfig.source.json`, in `npm run typecheck`), because consumers compile it with that flag and
+  `duration` failed there. Tests are left out of that pass: they index freely and no consumer compiles
+  them.
+
 ## Open
 
 - A step-up challenge's `max_age` (RFC 9470) is not passed on: `reauthenticate` has no place for it.
   Left out on purpose: Lugh's planned challenge has none, and the Tir Admin session will say if that
   changes.
-- Lugh's copy (`lugh/lugh/ui`) still exists and is what Lugh and its dependants use. Each moves when
-  the maintainer says so to its session; until then a fix made there is not here.
+- Lugh's old copy (`lugh/lugh/ui`, `@lugh/admin-ui`) stays until Ilmarinen's admin, its one user left,
+  has moved. Lugh's session then removes it.
 - No service but Lir documents an event stream, and the code of Louhi, Mimir and the others has none
   yet (looked for on 2026-12-10). One that adds a stream sends a comment more often than every 60
   seconds.
