@@ -109,6 +109,13 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
   "You can commit and push when you need to"). To both remotes, by name, never forced. Tags, bumps and
   releases still need the yes of both the coordinator and the maintainer.
 
+- **Work continuously** (the maintainer, 2026-12-13, through the Lir Development Cluster session).
+  While waiting for cluster cores (`claim-board wait` in the background, never polled), another
+  session or the maintainer, take the next plan item that does not depend on it: tests written ahead,
+  docs, LLMS.yaml, reading for a cause, plan upkeep. No local builds or test runs while waiting for
+  cores; release cores when a step ends. This library's gate is a short browser run that has needed no
+  cores so far; a heavy job here goes to a claimed machine.
+
 - **No repeated test runs to gain confidence** (the maintainer, 2026-12-11, through the Lir Development
   Cluster session). `CONTRIBUTING.md` has the rule. No test here relied on repetition.
 
