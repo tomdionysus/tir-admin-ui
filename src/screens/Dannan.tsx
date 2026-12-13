@@ -38,6 +38,8 @@ import {
 import { Copyable, Heading, readScopes, Shown, yesNo, type Copy } from "./Reading";
 
 const MEMBER_TONES: Record<string, Tone> = { present: "good", draining: "warn", silent: "bad", departed: "unknown" };
+// A member's states, in the order Dannan's contract lists them.
+const MEMBER_STATES = ["silent", "draining", "departed", "present"];
 const LANE_TONES: Record<string, Tone> = { none: "bad", relayed: "warn", ordinary: "good", punched: "good" };
 const PARTITION_TONES: Record<string, Tone> = { whole: "good", majority: "warn", minority: "bad", leaving: "unknown" };
 const CLOCK_TONES: Record<string, Tone> = { issuing: "good", silent: "bad" };
@@ -53,11 +55,11 @@ export function ClockPill({ clock }: { clock: Clock }) {
 }
 
 // What a screen reads: its own route and the node that answered, both afresh on "Read again".
-function useScreen<T>(load: (api: ApiClient, cursor: string | undefined, query: ListQuery) => Promise<T>, initial: Partial<ListQuery> = {}) {
+function useScreen<T>(load: (api: ApiClient, cursor: string | undefined, query: ListQuery, signal: AbortSignal) => Promise<T>, initial: Partial<ListQuery> = {}) {
 	const api = useApi();
 	const [round, setRound] = useState(0);
 	const node = useReading(() => readAs(api, "/api/v1/node", nodeShape), [api, round]);
-	const main = useReading((cursor, query) => load(api, cursor, query), [api, round], initial);
+	const main = useReading((cursor, query, signal) => load(api, cursor, query, signal), [api, round], initial);
 	return { main, node: node.reading.state === "read" ? node.reading.value.id : undefined, again: () => setRound(round + 1) };
 }
 
@@ -67,7 +69,10 @@ function Whose({ node }: { node: string | undefined }) {
 
 function Members({ service, copy }: { service: string; copy?: Copy | undefined }) {
 	// Dannan's own order, asked for in so many words: the silent first, then by id.
-	const { main, node, again } = useScreen((api, cursor, query) => readAs(api, paged("/api/v1/dannan/members", cursor, query), membersShape), { sort: ["state", "id"] });
+	const { main, node, again } = useScreen((api, cursor, query, signal) => readAs(api, paged("/api/v1/dannan/members", cursor, query), membersShape, signal), {
+		sort: ["state", "id"],
+	});
+	const state = main.query.filter["state"];
 	const columns: Column<Member>[] = [
 		{ key: "id", label: "Id", render: m => <Copyable text={m.id} copy={copy} />, sortable: true },
 		{ key: "state", label: "State", render: m => <StatusPill state={m.state} tones={MEMBER_TONES} />, sortable: true },
@@ -96,8 +101,28 @@ function Members({ service, copy }: { service: string; copy?: Copy | undefined }
 			<Heading title="Members" again={again} />
 			<Whose node={node} />
 			<section className="panel">
+				<select className="table-filter" aria-label="State" value={typeof state === "string" ? state : ""} onChange={e => main.filterBy(e.target.value ? { state: e.target.value } : {})}>
+					<option value="">Any state</option>
+					{MEMBER_STATES.map(s => (
+						<option key={s} value={s}>
+							{s}
+						</option>
+					))}
+				</select>
 				<Shown reading={main.reading} what="the members" scope={readScopes(service)} again={main.again}>
-					{page => <DataTable label="Members" columns={columns} rows={page.items} rowKey={m => m.id} paging={main.paging(page.next)} ordering={main.ordering} empty="No members" />}
+					{page => (
+						<DataTable
+							label="Members"
+							columns={columns}
+							rows={page.items}
+							rowKey={m => m.id}
+							paging={main.paging(page.next)}
+							ordering={main.ordering}
+							searching={main.searching}
+							busy={main.busy}
+							empty="No members"
+						/>
+					)}
 				</Shown>
 			</section>
 		</div>
@@ -109,7 +134,7 @@ function Lane({ lane }: { lane: string | null }) {
 }
 
 function Peers({ service, copy }: { service: string; copy?: Copy | undefined }) {
-	const { main, node, again } = useScreen((api, cursor, query) => readAs(api, paged("/api/v1/dannan/peers", cursor, query), peersShape));
+	const { main, node, again } = useScreen((api, cursor, query, signal) => readAs(api, paged("/api/v1/dannan/peers", cursor, query), peersShape, signal));
 	const columns: Column<Peer>[] = [
 		{ key: "id", label: "Id", render: p => <Copyable text={p.id} copy={copy} />, sortable: true },
 		{ key: "direct", label: "Direct", render: p => yesNo(p.direct), sortable: true },
@@ -129,7 +154,7 @@ function Peers({ service, copy }: { service: string; copy?: Copy | undefined }) 
 							<p>
 								This node's path class: <span className="mono">{page.path_class ?? "unknown"}</span>
 							</p>
-							<DataTable label="Peers" columns={columns} rows={page.items} rowKey={p => p.id} paging={main.paging(page.next)} ordering={main.ordering} empty="No peers" />
+							<DataTable label="Peers" columns={columns} rows={page.items} rowKey={p => p.id} paging={main.paging(page.next)} ordering={main.ordering} searching={main.searching} busy={main.busy} empty="No peers" />
 						</>
 					)}
 				</Shown>

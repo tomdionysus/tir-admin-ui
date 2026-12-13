@@ -5,30 +5,29 @@
 0.1.6 is public at https://github.com/tomdionysus/tir-admin-ui: `main`, `develop` and the tags, and the
 same on the forge (compared on 2026-12-13; no branch named HEAD on either).
 
-In progress (2026-12-13): done and uncommitted, gate 156 tests, types clean: the whole-list sort,
-filters and search (tir-admin's admin-api.md "Lists", in tir-admin develop at 65df4fc). `ListQuery`
-and `listParams`; `useCursorPages` and `useReading` give `load` the query and answer `ordering` (and
-`useCursorPages` `searching` and `filterBy`); `DataTable` asks the service through a column's
-`sortable` and the find box; Members asks for `sort=state,id` and no longer sorts the page; Members
-and Peers sort by a column through the service. `docs/components.md` updated. Red seen first: the
-missing module, and 7 failures in the shared screens.
+In progress (2026-12-13): search and filter on the shared screens, asked for by Tir Admin under the
+capability principle. Done and uncommitted, gate 163 tests, types clean (red seen first: 4 failures
+and the missing `useTimer`): `ApiClient.read(path, signal)`; `useReading` and `useCursorPages` give
+`load` a signal that ends a replaced read and keep the rows in view, `busy`, while another page or
+query is read; `DataTable` takes `busy` and `pause`, and its find box waits on the `TimerContext`'s
+timer (at once without one); Members has a find box and a state filter, Peers a find box.
+`docs/components.md` updated.
 
-On `develop`, on both remotes: the shared screens (b6a70db, Tir Admin's full gate passed on them) and
-the capability fixes (ac0babe, 152 tests: `stepUp`, `maxAge` through `onUnauthorised`,
-`reauthenticate` and `lughSignInUrl`, and no default limit on an event's length). Tir Admin has
-taken `maxAge` up, red first, on its side. The coordinator has put "honour max_age and acr_values"
-on its list for Lugh, which is stopped. Tir Admin's history was rewritten on 2026-12-13, so its older
-ids no longer exist: its develop is 65df4fc and its `feature/shared-screens` 1fedc9c.
+On `develop`, on both remotes: the shared screens (b6a70db), the capability fixes (ac0babe, 152
+tests), and the whole-list sort, filters and search (aa2e907, 156 tests). Tir Admin takes `maxAge`
+and the list query red first on its side; its stand-in will honour `sort`, `filter` and `q`. The
+coordinator has "honour max_age and acr_values" on its list for Lugh. Tir Admin's history was
+rewritten on 2026-12-13: its develop is 65df4fc and its `feature/shared-screens` 1fedc9c.
 
 Next, in order:
 
-1. Tell Tir Admin; ask the maintainer to commit and push it.
-2. Open: the shared screens offer no filter or search box yet. A search on `useReading` would show
-   "Reading" at each keystroke and lose the box's focus, so it needs a reading that keeps the table
-   while it reads. Nobody has asked for it; raise it with Tir Admin if a screen needs it.
+1. Tell Tir Admin (its root should give `TimerContext` `browserTimer`); ask the maintainer to commit
+   and push.
+2. LLMS.yaml: bring it up to today's changes (new APIs, the unbounded event, `maxAge`, the list query,
+   `TimerContext`, the no-token-paste rule), asked by the coordinator for the maintainer. The format is
+   the LLMS.yaml session's (`../LLMS.yaml/docs/specification.md`); siblings' LLMS.yaml may be read.
 3. 0.1.7 waits until Tir Admin's own release needs it (the coordinator's ruling, 2026-12-13), with the
-   coordinator's and the maintainer's yes. LLMS.yaml's `checked_against` moves with the tag, and
-   LLMS.yaml is brought up to these changes before it.
+   coordinator's and the maintainer's yes. LLMS.yaml's `checked_against` moves with the tag.
 4. Take "No service does yet" out of `LLMS.yaml` when Lugh's use is public. Waits on Lugh's session.
 
 Planned for 0.1.7, everything there is (no descope proposed):
@@ -40,7 +39,7 @@ Planned for 0.1.7, everything there is (no descope proposed):
   - Done (ac0babe): `BearerEvents` takes `longest`, and there is no limit unless given.
   - Done (ac0babe): a step-up challenge's `max_age` (RFC 9470) is carried through `reauthenticate` to
     the sign-in request. Lugh's sign-in honouring it is on the coordinator's list for Lugh.
-  - Done, uncommitted: `DataTable` and `useCursorPages` pass a sort and a filter through to the request, so the service
+  - Done (aa2e907, and search on the shared screens uncommitted): `DataTable` and `useCursorPages` pass a sort and a filter through to the request, so the service
     orders and filters the whole list (tir-admin's admin-api.md "Lists", in tir-admin develop at 65df4fc); a change of
     either starts from the first page. Members then ask for `sort=state,id` rather than sorting the
     page shown.
@@ -180,9 +179,15 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
 - 2026-12-13: a list's filter is an object per field (a value, a list of values, or `gt`/`gte`/`lt`/
   `lte`), not the query string's keys. Reason: a screen builds it from fields, and `listParams` alone
   knows the brackets.
-- 2026-12-13: the find box asks the service at every keystroke, with no delay. Reason: a delay needs a
-  timer port in a component that has none, and only the last answer is shown; revisit if a service
-  finds it heavy.
+- 2026-12-13: the find box waits for a pause (300 ms, `pause`) by a timer from an optional
+  `TimerContext`, and asks at once without one. Reason: the IoC rule forbids a browser default, and a
+  required context would break every root of 0.1.6; a replaced read is ended and ignored, so without
+  the pause it is only more requests, never a wrong answer. (Superseded the same day's "no delay".)
+- 2026-12-13: another page or query keeps the rows in view, marked `aria-busy`, and only "Read again"
+  or "Try again" clears them. Reason: the find box sits in the table, and redrawing "Reading" lost its
+  focus at each key (Tir Admin, under the capability principle).
+- 2026-12-13: a code edit is made with the Edit tool, not a script (the maintainer's hook); this
+  session slipped, and keeps to it from here.
 
 ## Open
 

@@ -7,7 +7,9 @@
 
 /** @jsxRuntime automatic */
 
-import { Fragment, useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+
+import { useTimer } from "../hooks/useTimer";
 
 export type Column<Row> = {
 	key: string;
@@ -42,7 +44,8 @@ export type Searching = { q: string; search: (q: string) => void };
 // text the service says a row is found by), and paged by the service, by cursor (useCursorPages) or
 // by page. Sorting and filtering are of the page shown, unless the service does them over the whole
 // list: given ordering, a column the service sorts by asks it, and given searching, the box asks the
-// service; the rows are then shown as served.
+// service after a pause in typing (with a TimerContext; at once without); the rows are then shown as
+// served, and `busy` marks them while the service reads another page or query.
 export function DataTable<Row>({
 	columns,
 	rows,
@@ -53,6 +56,8 @@ export function DataTable<Row>({
 	paging,
 	ordering,
 	searching,
+	busy,
+	pause = 300,
 	empty = "Nothing here yet",
 	label,
 }: {
@@ -68,10 +73,25 @@ export function DataTable<Row>({
 	paging?: Paging;
 	ordering?: Ordering;
 	searching?: Searching;
+	// The rows shown are being read again, by another page or query.
+	busy?: boolean;
+	// How long the box waits after the last key before it asks the service, in milliseconds.
+	pause?: number;
 	empty?: string;
 	label?: string;
 }) {
-	const [filter, setFilter] = useState("");
+	const [filter, setFilter] = useState(searching?.q ?? "");
+	const timer = useTimer();
+	// The search waiting for a pause in typing, to be called off.
+	const waiting = useRef<() => void>(() => {});
+	useEffect(() => () => waiting.current(), []);
+	const find = (text: string) => {
+		setFilter(text);
+		if (!searching) return;
+		waiting.current();
+		if (timer) waiting.current = timer.after(pause, () => searching.search(text));
+		else searching.search(text);
+	};
 	const [sort, setSort] = useState<{ key: string; descending: boolean } | undefined>(undefined);
 
 	const shown = useMemo(() => {
@@ -124,12 +144,12 @@ export function DataTable<Row>({
 				<input
 					className="table-filter"
 					placeholder="Find"
-					value={searching ? searching.q : filter}
-					onChange={e => (searching ? searching.search(e.target.value) : setFilter(e.target.value))}
+					value={filter}
+					onChange={e => find(e.target.value)}
 					aria-label={`Find in ${label ?? "the table"}`}
 				/>
 			)}
-			<table className="data-table" aria-label={label}>
+			<table className="data-table" aria-label={label} aria-busy={busy}>
 				<thead>
 					<tr>
 						{columns.map(column => (

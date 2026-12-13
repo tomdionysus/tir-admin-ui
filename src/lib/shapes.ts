@@ -149,8 +149,8 @@ export const clockShape = record<Clock>({
 });
 
 // One answer, read through the client and then by its shape; a wrong shape fails naming the path.
-export async function readAs<T>(api: ApiClient, path: string, shape: Read<T>): Promise<T> {
-	const value = await api.read<unknown>(path);
+export async function readAs<T>(api: ApiClient, path: string, shape: Read<T>, signal?: AbortSignal): Promise<T> {
+	const value = await api.read<unknown>(path, signal);
 	try {
 		return shape(value, "");
 	} catch (e) {

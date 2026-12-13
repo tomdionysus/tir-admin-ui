@@ -17,11 +17,12 @@ export type Page<T> = { items: T[]; next: string | null };
 // A list read a page at a time by the service's cursor (Lir's topics, Mimir's keys): the page shown,
 // forward by the cursor the service gave, back by the cursors already seen. reload() reads the page
 // shown again, after a change. The service orders, filters and searches the whole list by the query
-// load is given (listParams writes it); a change of the query starts again from the first page, and
+// load is given (listParams writes it), with a signal that ends a read no longer wanted; the page
+// shown stays, busy, while another is read. A change of the query starts again from the first page, and
 // ordering and searching hand it to a DataTable. initial is the query first asked, a service's own
 // order by default.
 export function useCursorPages<T>(
-	load: (cursor: string | undefined, query: ListQuery) => Promise<Page<T>>,
+	load: (cursor: string | undefined, query: ListQuery, signal: AbortSignal) => Promise<Page<T>>,
 	deps: unknown[] = [],
 	initial: Partial<ListQuery> = {},
 ) {
@@ -33,22 +34,33 @@ export function useCursorPages<T>(
 	const cursor = cursors[cursors.length - 1];
 	// How many times it has been asked: only the answer to the last one counts, whichever comes first.
 	const asked = useRef(0);
+	// The read under way, ended when another replaces it: its answer would not be shown.
+	const reading = useRef<AbortController | undefined>(undefined);
+	const [busy, setBusy] = useState(false);
 
 	const reload = useCallback(async () => {
 		const mine = ++asked.current;
+		reading.current?.abort();
+		const stop = new AbortController();
+		reading.current = stop;
+		setBusy(true);
 		try {
-			const read = await load(cursor, query);
+			const read = await load(cursor, query, stop.signal);
 			if (mine !== asked.current) return;
 			setPage(read);
 			setError(undefined);
+			setBusy(false);
 		} catch (e) {
-			if (mine === asked.current) setError(errorOf(e));
+			if (mine !== asked.current) return;
+			setError(errorOf(e));
+			setBusy(false);
 		}
 	}, [cursor, query, ...deps]);
 
 	useEffect(() => {
 		reload();
 	}, [reload]);
+	useEffect(() => () => reading.current?.abort(), []);
 
 	// A change of what is listed (a filter the service applies, say) starts again from the first page.
 	useEffect(() => setCursors([undefined]), deps);
@@ -68,6 +80,8 @@ export function useCursorPages<T>(
 	return {
 		items: page?.items,
 		error,
+		// The page shown stays while another is read.
+		busy,
 		reload,
 		next,
 		previous,

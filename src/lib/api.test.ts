@@ -154,4 +154,20 @@ describe("ApiClient", () => {
 		await new Louhi(fetcher, timer).status();
 		expect(timer.waiting).toBe(0);
 	});
+
+	it("ends a read when its asker no longer wants it", async () => {
+		const signals: (AbortSignal | null | undefined)[] = [];
+		const silent = ((_url: RequestInfo | URL, init?: RequestInit) => {
+			signals.push(init?.signal);
+			return new Promise<never>((_, reject) => init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))));
+		}) as typeof fetch;
+		const timer = new FakeTimer();
+		const unwanted = new AbortController();
+		const asked = new ApiClient(silent, timer).read("/api/status", unwanted.signal).catch(e => e);
+		await vi.waitFor(() => expect(signals).toHaveLength(1));
+		unwanted.abort();
+		expect(signals[0]?.aborted).toBe(true);
+		expect(await asked).toBeInstanceOf(DOMException);
+		expect(timer.waiting).toBe(0);
+	});
 });

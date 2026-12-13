@@ -10,6 +10,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useCursorPages, type Page } from "../hooks/useCursorPages";
 import { listParams, type ListQuery } from "../lib/listQuery";
+import { TimerContext } from "../hooks/useTimer";
+import { FakeTimer } from "../lib/fakeTimer";
 import { DataTable, type Column } from "./DataTable";
 import { DetailPanel } from "./DetailPanel";
 import { SecretOnce } from "./SecretOnce";
@@ -124,18 +126,18 @@ describe("useCursorPages", () => {
 
 		await act(async () => fireEvent.click(screen.getByRole("button", { name: "Previous" })));
 		await waitFor(() => expect(names()).toEqual(["lir/a"]));
-		expect(load).toHaveBeenLastCalledWith("c2", { sort: [], filter: {}, q: "" });
+		expect(load).toHaveBeenLastCalledWith("c2", { sort: [], filter: {}, q: "" }, expect.any(AbortSignal));
 	});
 });
 
 // A list the service sorts and filters over the whole of it, with the table it fills.
-function Ordered({ load }: { load: (cursor: string | undefined, query: ListQuery) => Promise<Page<Topic>> }) {
+function Ordered({ load }: { load: (cursor: string | undefined, query: ListQuery, signal: AbortSignal) => Promise<Page<Topic>> }) {
 	const pages = useCursorPages(load, [], { sort: ["-subscribers"] });
 	const sortable: Column<Topic>[] = [
 		{ key: "name", label: "Topic", sortable: true },
 		{ key: "subscribers", label: "Subscribers", sortable: true },
 	];
-	return <DataTable columns={sortable} rows={pages.items} rowKey={row => row.name} paging={pages} ordering={pages.ordering} searching={pages.searching} label="topics" />;
+	return <DataTable columns={sortable} rows={pages.items} rowKey={row => row.name} paging={pages} ordering={pages.ordering} searching={pages.searching} busy={pages.busy} label="topics" />;
 }
 
 describe("a list the service sorts and filters", () => {
@@ -143,25 +145,70 @@ describe("a list the service sorts and filters", () => {
 		const load = vi.fn(async (cursor: string | undefined, _query: ListQuery): Promise<Page<Topic>> => (cursor ? { items: [topics[2]], next: null } : { items: topics, next: "c2" }));
 		render(<Ordered load={load} />);
 		await waitFor(() => expect(names()).toEqual(["lir/b", "lir/a", "mimir/c"]));
-		expect(load).toHaveBeenLastCalledWith(undefined, { sort: ["-subscribers"], filter: {}, q: "" });
+		expect(load).toHaveBeenLastCalledWith(undefined, { sort: ["-subscribers"], filter: {}, q: "" }, expect.any(AbortSignal));
 		expect(screen.getByRole("columnheader", { name: "Subscribers" }).getAttribute("aria-sort")).toBe("descending");
 
 		await act(async () => fireEvent.click(screen.getByRole("button", { name: "Next" })));
-		await waitFor(() => expect(load).toHaveBeenLastCalledWith("c2", { sort: ["-subscribers"], filter: {}, q: "" }));
+		await waitFor(() => expect(load).toHaveBeenLastCalledWith("c2", { sort: ["-subscribers"], filter: {}, q: "" }, expect.any(AbortSignal)));
 
 		await act(async () => fireEvent.click(screen.getByRole("button", { name: "Topic" })));
-		await waitFor(() => expect(load).toHaveBeenLastCalledWith(undefined, { sort: ["name"], filter: {}, q: "" }));
+		await waitFor(() => expect(load).toHaveBeenLastCalledWith(undefined, { sort: ["name"], filter: {}, q: "" }, expect.any(AbortSignal)));
 		// As served: the table does not sort the page itself.
 		await waitFor(() => expect(names()).toEqual(["lir/b", "lir/a", "mimir/c"]));
 		expect(screen.getByRole("columnheader", { name: "Topic" }).getAttribute("aria-sort")).toBe("ascending");
 		await act(async () => fireEvent.click(screen.getByRole("button", { name: "Topic" })));
-		await waitFor(() => expect(load).toHaveBeenLastCalledWith(undefined, { sort: ["-name"], filter: {}, q: "" }));
+		await waitFor(() => expect(load).toHaveBeenLastCalledWith(undefined, { sort: ["-name"], filter: {}, q: "" }, expect.any(AbortSignal)));
 
 		await act(async () => fireEvent.click(screen.getByRole("button", { name: "Next" })));
 		await act(async () => fireEvent.change(screen.getByLabelText("Find in topics"), { target: { value: "zz" } }));
-		await waitFor(() => expect(load).toHaveBeenLastCalledWith(undefined, { sort: ["-name"], filter: {}, q: "zz" }));
+		await waitFor(() => expect(load).toHaveBeenLastCalledWith(undefined, { sort: ["-name"], filter: {}, q: "zz" }, expect.any(AbortSignal)));
 		// Not filtered here either: what the service answered is shown.
 		await waitFor(() => expect(names()).toEqual(["lir/b", "lir/a", "mimir/c"]));
+	});
+});
+
+describe("the find box of a list the service searches", () => {
+	it("asks after a pause in typing, once, for what was typed last", () => {
+		const timer = new FakeTimer();
+		const search = vi.fn();
+		render(
+			<TimerContext.Provider value={timer}>
+				<DataTable columns={columns} rows={topics} rowKey={row => row.name} searching={{ q: "", search }} label="topics" />
+			</TimerContext.Provider>,
+		);
+		const box = screen.getByLabelText("Find in topics") as HTMLInputElement;
+		fireEvent.change(box, { target: { value: "l" } });
+		timer.step(200);
+		fireEvent.change(box, { target: { value: "li" } });
+		timer.step(200);
+		expect(search).not.toHaveBeenCalled();
+		expect(box.value).toBe("li");
+		timer.step(100);
+		expect(search).toHaveBeenCalledExactlyOnceWith("li");
+	});
+
+	it("asks at once with no timer given", () => {
+		const search = vi.fn();
+		render(<DataTable columns={columns} rows={topics} rowKey={row => row.name} searching={{ q: "", search }} label="topics" />);
+		fireEvent.change(screen.getByLabelText("Find in topics"), { target: { value: "l" } });
+		expect(search).toHaveBeenCalledExactlyOnceWith("l");
+	});
+
+	it("keeps the rows shown, marked busy, while another query is read, and ends the read it no longer wants", async () => {
+		const signals: AbortSignal[] = [];
+		const load = vi.fn((_cursor: string | undefined, query: ListQuery, signal: AbortSignal): Promise<Page<Topic>> => {
+			signals.push(signal);
+			return query.q ? new Promise(() => {}) : Promise.resolve({ items: topics, next: null });
+		});
+		render(<Ordered load={load} />);
+		await waitFor(() => expect(names()).toEqual(["lir/b", "lir/a", "mimir/c"]));
+		expect(screen.getByRole("table").getAttribute("aria-busy")).toBe("false");
+		await act(async () => fireEvent.change(screen.getByLabelText("Find in topics"), { target: { value: "a" } }));
+		await act(async () => fireEvent.change(screen.getByLabelText("Find in topics"), { target: { value: "ab" } }));
+		expect(names()).toEqual(["lir/b", "lir/a", "mimir/c"]);
+		expect(screen.getByRole("table").getAttribute("aria-busy")).toBe("true");
+		expect(signals.at(-2)?.aborted).toBe(true);
+		expect(signals.at(-1)?.aborted).toBe(false);
 	});
 });
 

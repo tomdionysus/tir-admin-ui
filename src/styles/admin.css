@@ -480,6 +480,11 @@ input[type="checkbox"] {
   width: 240px;
 }
 
+/* Rows kept in view while the service reads another page or query. */
+.data-table[aria-busy="true"] tbody {
+  opacity: 0.55;
+}
+
 .data-table th .sort {
   font: inherit;
   letter-spacing: inherit;

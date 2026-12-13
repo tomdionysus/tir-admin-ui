@@ -330,6 +330,45 @@ describe("the Dannan screens", () => {
 		expect(screen.queryByRole("button", { name: "Capabilities" })).toBeNull();
 	});
 
+	it("Members: finds by what is typed through the service, keeping the rows shown, marked busy, until it answers", async () => {
+		const { answers, asked, api } = service();
+		let answer = (_: Response) => {};
+		answers[`${MEMBERS}&q=node-2`] = () => new Promise<Response>(resolve => (answer = resolve));
+		show(api, "/dannan/members");
+		const table = await screen.findByRole("table");
+		fireEvent.change(screen.getByLabelText("Find in Members"), { target: { value: "node-2" } });
+		await waitFor(() => expect(asked.at(-1)).toBe(`${MEMBERS}&q=node-2`));
+		expect(screen.getByRole("table")).toBe(table);
+		expect(table.getAttribute("aria-busy")).toBe("true");
+		expect(firstCells(table)).toEqual(["node-1", "node-2", "node-0", "node-3"]);
+		answer(json({ items: [members.items[1]], next: null })());
+		await waitFor(() => expect(firstCells(screen.getByRole("table"))).toEqual(["node-2"]));
+		expect(screen.getByRole("table").getAttribute("aria-busy")).toBe("false");
+		expect((screen.getByLabelText("Find in Members") as HTMLInputElement).value).toBe("node-2");
+	});
+
+	it("Members: keeps those in one state, through the service", async () => {
+		const { answers, asked, api } = service();
+		answers[`${MEMBERS}&filter%5Bstate%5D=silent`] = json({ items: [members.items[1]], next: null });
+		show(api, "/dannan/members");
+		await screen.findByRole("table");
+		fireEvent.change(screen.getByLabelText("State"), { target: { value: "silent" } });
+		await waitFor(() => expect(firstCells(screen.getByRole("table"))).toEqual(["node-2"]));
+		expect(asked.at(-1)).toBe(`${MEMBERS}&filter%5Bstate%5D=silent`);
+		fireEvent.change(screen.getByLabelText("State"), { target: { value: "" } });
+		await waitFor(() => expect(asked.at(-1)).toBe(MEMBERS));
+	});
+
+	it("Peers: finds by what is typed, through the service", async () => {
+		const { answers, asked, api } = service();
+		answers["/api/v1/dannan/peers?limit=50&q=node-3"] = json({ ...peers, items: [peers.items[1]] });
+		show(api, "/dannan/peers");
+		await screen.findByRole("table");
+		fireEvent.change(screen.getByLabelText("Find in Peers"), { target: { value: "node-3" } });
+		await waitFor(() => expect(asked.at(-1)).toBe("/api/v1/dannan/peers?limit=50&q=node-3"));
+		await waitFor(() => expect(within(screen.getByRole("table")).getAllByRole("row")).toHaveLength(2));
+	});
+
 	it("Peers: asks the service for an order by a column", async () => {
 		const { answers, asked, api } = service();
 		answers["/api/v1/dannan/peers?limit=50&sort=rtt_ms"] = json(peers);

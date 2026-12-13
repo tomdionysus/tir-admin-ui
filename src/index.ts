@@ -19,6 +19,7 @@ export { challengeOf, finishLughSignIn, lughSignInUrl, type LughCode, type LughS
 export { visible, type Section } from "./lib/sections";
 
 export { ApiContext, useApi } from "./hooks/useApi";
+export { TimerContext, useTimer } from "./hooks/useTimer";
 export { useAct } from "./hooks/useAct";
 export { useCursorPages, type Page } from "./hooks/useCursorPages";
 export { listParams, noQuery, type FieldFilter, type ListQuery } from "./lib/listQuery";

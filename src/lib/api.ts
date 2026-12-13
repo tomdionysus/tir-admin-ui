@@ -76,9 +76,10 @@ export class ApiClient {
 	// Called before a change when no CSRF token is held: a subclass reads the session (which sets it).
 	protected async ensureCsrf(): Promise<void> {}
 
-	// A read of a path's JSON, as the shared screens make it of any service.
-	async read<T = unknown>(path: string): Promise<T> {
-		return (await this.send<T>("GET", path)).value;
+	// A read of a path's JSON, as the shared screens make it of any service; ended when `signal` is,
+	// once its asker no longer wants it.
+	async read<T = unknown>(path: string, signal?: AbortSignal): Promise<T> {
+		return (await this.send<T>("GET", path, undefined, undefined, signal)).value;
 	}
 
 	// A change: a CSRF token first, then the request; the answer's value.
@@ -88,9 +89,12 @@ export class ApiClient {
 	}
 
 	// One request: JSON both ways, the service's error shape ({ error: { code, message } }) as an
-	// ApiError, 204 as no value.
-	protected async send<T>(method: string, path: string, body?: unknown, etag?: string): Promise<Versioned<T>> {
+	// ApiError, 204 as no value. `signal` ends it early, for an asker that no longer wants it.
+	protected async send<T>(method: string, path: string, body?: unknown, etag?: string, signal?: AbortSignal): Promise<Versioned<T>> {
 		const stop = new AbortController();
+		const unwanted = () => stop.abort(signal?.reason);
+		if (signal?.aborted) unwanted();
+		signal?.addEventListener("abort", unwanted);
 		let cancel = () => {};
 		// The wait for a token cannot itself be stopped, so the request is raced against this.
 		const late = new Promise<never>((_, reject) => {
@@ -103,6 +107,7 @@ export class ApiClient {
 			return await Promise.race([this._exchange<T>(stop.signal, method, path, body, etag), late]);
 		} finally {
 			cancel();
+			signal?.removeEventListener("abort", unwanted);
 		}
 	}
 
