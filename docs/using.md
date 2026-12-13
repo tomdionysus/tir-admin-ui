@@ -59,7 +59,8 @@ when its own packages are installed there, and the build fails when they are not
   argument changes it. A change given up on may still have been made.
 - A bearer stream that sends nothing for 60 seconds is dropped and opened again, so a service sends a
   comment on a quiet stream more often than that. `BearerEvents`' last argument changes it.
-- A bearer stream's event is at most 4 Mi characters. A longer one drops the stream.
+- A bearer stream's event has no length limit unless `BearerEvents`' fourth argument gives one; an
+  event longer than that drops the stream.
 - A bearer stream answered 401 is not opened again: `useEvents` answers an error, and `BearerEvents`
   calls its second argument.
 - None of this holds for `cookieEvents`: an `EventSource` shows neither the status nor the comments.
@@ -97,8 +98,9 @@ reads: the headers `Authorization`, `Content-Type` and `If-Match`, every method 
 `ETag` and `WWW-Authenticate` exposed.
 
 An event has no length limit, as with the browser's own EventSource. `BearerEvents` takes the
-longest event in characters as its fourth argument, for a plugin that wants a bound. Without `ETag`, a versioned change is sent with an empty
-`If-Match`; without `WWW-Authenticate`, a step-up looks like any other 401.
+longest event in characters as its fourth argument, for a plugin that wants a bound.
+
+Without `ETag`, a versioned change is sent with an empty `If-Match`; without `WWW-Authenticate`, a step-up looks like any other 401.
 
 ## Roboto
 

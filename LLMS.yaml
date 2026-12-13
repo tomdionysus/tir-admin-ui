@@ -41,6 +41,8 @@ project:
       - A component, hook or class is given what it uses. Only the adapters touch the browser.
       - No run-time dependency beyond React and React Router.
       - The plugin contract is small, and its number is raised only by a change an older plugin could not live with.
+      - A plugin built on it can show and do everything its service's admin API offers. A limit that comes only from how the library was built is a defect.
+      - No sign-in by pasting a token into a page. A plugin's token comes only from the console.
     audience:
       - Developers of the admin interfaces of the Tir stack's services.
   context:
@@ -102,7 +104,10 @@ integration:
 interfaces:
   - name: Component API
     kind: api
-    description: The components, hooks, API client, sign-in helpers and browser adapters a UI is built from.
+    description: >-
+      The components, hooks, API client, sign-in helpers and browser adapters a
+      UI is built from. Lists are paged by cursor, and sorted, filtered and
+      searched by the service across the whole list.
     specification:
       path: src/index.ts
       authority: normative
@@ -117,9 +122,10 @@ interfaces:
         unit: seconds
         description: The stream is dropped and opened again. The consumer can change it.
       - name: One event on a bearer event stream
-        value: 4194304
-        unit: characters
-        description: The stream is dropped and opened again.
+        value: none
+        description: >-
+          No limit, as with the browser's EventSource. A consumer may set one;
+          a longer event then drops the stream, which is opened again.
   - name: Plugin contract
     kind: api
     description: What a service's plugin and the console know of each other, with the manifest a service serves.
@@ -154,11 +160,8 @@ standards:
     title: OAuth 2.0 Step Up Authentication Challenge Protocol
     relationship: implements
     conformance: >-
-      The client's reading of the challenge. The levels a 401 asks for are
-      handed to the UI's root, which signs the person on again.
-    deviations:
-      - description: A max_age in the challenge is not passed on.
-        reason: The plugin contract has no place for it.
+      The client's reading of the challenge. The levels and the max_age a 401
+      asks for are handed to the UI's root, which signs the person on again.
   - name: PKCE
     url: https://www.rfc-editor.org/rfc/rfc7636
     identifier: RFC 7636
@@ -224,7 +227,10 @@ components:
     path: src/screens/
     interfaces: [Component API]
   - name: Hooks
-    description: Loading, acting, paging, a shared screen's reading in its four states, and following a service's events.
+    description: >-
+      Loading, acting, paging with the service's sort, filter and search, a
+      shared screen's reading in its four states, and following a service's
+      events.
     path: src/hooks/
     interfaces: [Component API]
   - name: Library

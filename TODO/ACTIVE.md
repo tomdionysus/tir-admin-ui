@@ -5,30 +5,26 @@
 0.1.6 is public at https://github.com/tomdionysus/tir-admin-ui: `main`, `develop` and the tags, and the
 same on the forge (compared on 2026-12-13; no branch named HEAD on either).
 
-In progress (2026-12-13): search and filter on the shared screens, asked for by Tir Admin under the
-capability principle. Done and uncommitted, gate 163 tests, types clean (red seen first: 4 failures
-and the missing `useTimer`): `ApiClient.read(path, signal)`; `useReading` and `useCursorPages` give
-`load` a signal that ends a replaced read and keep the rows in view, `busy`, while another page or
-query is read; `DataTable` takes `busy` and `pause`, and its find box waits on the `TimerContext`'s
-timer (at once without one); Members has a find box and a state filter, Peers a find box.
-`docs/components.md` updated.
+In progress (2026-12-13): LLMS.yaml brought up to today's changes (step 1 below). `docs/using.md`
+still said an event is at most 4 Mi characters; corrected, uncommitted.
 
 On `develop`, on both remotes: the shared screens (b6a70db), the capability fixes (ac0babe, 152
-tests), and the whole-list sort, filters and search (aa2e907, 156 tests). Tir Admin takes `maxAge`
-and the list query red first on its side; its stand-in will honour `sort`, `filter` and `q`. The
+tests), the whole-list sort, filters and search (aa2e907, 156 tests), and search and a state filter
+on the shared screens with rows kept while reading and replaced reads aborted (9710dd7, 163 tests).
+Tir Admin has 9710dd7: it wires `TimerContext` in its stand-in's root and makes the stand-in honour
+`sort`, `filter[state]` and `q`, red first, and adds the signal to its contract doc. The
 coordinator has "honour max_age and acr_values" on its list for Lugh. Tir Admin's history was
 rewritten on 2026-12-13: its develop is 65df4fc and its `feature/shared-screens` 1fedc9c.
 
 Next, in order:
 
-1. Tell Tir Admin (its root should give `TimerContext` `browserTimer`); ask the maintainer to commit
-   and push.
-2. LLMS.yaml: bring it up to today's changes (new APIs, the unbounded event, `maxAge`, the list query,
+1. LLMS.yaml: bring it up to today's changes (new APIs, the unbounded event, `maxAge`, the list query,
    `TimerContext`, the no-token-paste rule), asked by the coordinator for the maintainer. The format is
    the LLMS.yaml session's (`../LLMS.yaml/docs/specification.md`); siblings' LLMS.yaml may be read.
-3. 0.1.7 waits until Tir Admin's own release needs it (the coordinator's ruling, 2026-12-13), with the
+   Then tell the coordinator.
+2. 0.1.7 waits until Tir Admin's own release needs it (the coordinator's ruling, 2026-12-13), with the
    coordinator's and the maintainer's yes. LLMS.yaml's `checked_against` moves with the tag.
-4. Take "No service does yet" out of `LLMS.yaml` when Lugh's use is public. Waits on Lugh's session.
+3. Take "No service does yet" out of `LLMS.yaml` when Lugh's use is public. Waits on Lugh's session.
 
 Planned for 0.1.7, everything there is (no descope proposed):
 
@@ -39,7 +35,7 @@ Planned for 0.1.7, everything there is (no descope proposed):
   - Done (ac0babe): `BearerEvents` takes `longest`, and there is no limit unless given.
   - Done (ac0babe): a step-up challenge's `max_age` (RFC 9470) is carried through `reauthenticate` to
     the sign-in request. Lugh's sign-in honouring it is on the coordinator's list for Lugh.
-  - Done (aa2e907, and search on the shared screens uncommitted): `DataTable` and `useCursorPages` pass a sort and a filter through to the request, so the service
+  - Done (aa2e907, and search on the shared screens 9710dd7): `DataTable` and `useCursorPages` pass a sort and a filter through to the request, so the service
     orders and filters the whole list (tir-admin's admin-api.md "Lists", in tir-admin develop at 65df4fc); a change of
     either starts from the first page. Members then ask for `sort=state,id` rather than sorting the
     page shown.
@@ -110,6 +106,10 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
   new functionality or what needs it. 0.1.7 passes: it brings the shared screens, and is asked for
   when Tir Admin's release needs them.
 
+- **Commit and push `develop` when needed, without asking each time** (the maintainer, 2026-12-13:
+  "You can commit and push when you need to"). To both remotes, by name, never forced. Tags, bumps and
+  releases still need the yes of both the coordinator and the maintainer.
+
 - **No repeated test runs to gain confidence** (the maintainer, 2026-12-11, through the Lir Development
   Cluster session). `CONTRIBUTING.md` has the rule. No test here relied on repetition.
 
@@ -125,8 +125,8 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
   path on the maintainer's machine, so the commits were rewritten before the first push: ids noted
   before then are no longer valid. The tagged files did not change.
 - Taken while fixing them (this session, 2026-12-10; the maintainer may overrule them):
-  - 30 seconds for a request, 60 for a silent stream, 4 Mi characters for an event. Reason: Lir sends a
-    comment every 15 seconds and drops a reader 4 MiB behind.
+  - 30 seconds for a request, 60 for a silent stream. Reason: Lir sends a comment every 15 seconds.
+    (The 4 Mi limit on an event taken then was removed on 2026-12-13; see below.)
   - A stream answered 401 is not opened again. Reason: the root is told, and signing on again loads the
     page anew.
 - **A 401's step-up challenge is passed on as its `acr_values`, whole** (asked for by the Tir Admin
