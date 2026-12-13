@@ -14,8 +14,11 @@ export type Column<Row> = {
 	label: string;
 	// The cell; the row's field of the column's key by default.
 	render?: (row: Row) => ReactNode;
-	// What the column sorts by; none: the column does not sort.
+	// What the column sorts the page shown by; none: the column does not sort the page.
 	sortBy?: (row: Row) => string | number;
+	// The service sorts the whole list by this column (with ordering): true for the field of the
+	// column's key, or the field's name.
+	sortable?: true | string;
 };
 
 export type Paging = {
@@ -27,10 +30,19 @@ export type Paging = {
 	number?: number;
 };
 
+// The service's order of the whole list (useCursorPages' ordering): the fields, each with a leading
+// "-" for descending, and how to ask for another.
+export type Ordering = { sort: string[]; sortBy: (sort: string[]) => void };
+
+// The service's search of the whole list (useCursorPages' searching): the text, and how to ask for
+// another.
+export type Searching = { q: string; search: (q: string) => void };
+
 // Rows of records: sortable by any column that says how, filtered by what the person types (over the
 // text the service says a row is found by), and paged by the service, by cursor (useCursorPages) or
-// by page. Sorting and filtering are of the page shown; a service that sorts or filters over the
-// whole list does it in the load the paging calls.
+// by page. Sorting and filtering are of the page shown, unless the service does them over the whole
+// list: given ordering, a column the service sorts by asks it, and given searching, the box asks the
+// service; the rows are then shown as served.
 export function DataTable<Row>({
 	columns,
 	rows,
@@ -39,6 +51,8 @@ export function DataTable<Row>({
 	onRowClick,
 	expanded,
 	paging,
+	ordering,
+	searching,
 	empty = "Nothing here yet",
 	label,
 }: {
@@ -52,6 +66,8 @@ export function DataTable<Row>({
 	// to keep.
 	expanded?: (row: Row) => ReactNode;
 	paging?: Paging;
+	ordering?: Ordering;
+	searching?: Searching;
 	empty?: string;
 	label?: string;
 }) {
@@ -60,11 +76,11 @@ export function DataTable<Row>({
 
 	const shown = useMemo(() => {
 		let out = rows ?? [];
-		if (filterText && filter) {
+		if (filterText && filter && !searching) {
 			const wanted = filter.toLowerCase();
 			out = out.filter(row => filterText(row).toLowerCase().includes(wanted));
 		}
-		const by = sort && columns.find(column => column.key === sort.key)?.sortBy;
+		const by = !ordering && sort && columns.find(column => column.key === sort.key)?.sortBy;
 		if (by && sort) {
 			out = [...out].sort((a, b) => {
 				const x = by(a);
@@ -74,7 +90,7 @@ export function DataTable<Row>({
 			});
 		}
 		return out;
-	}, [rows, filter, filterText, sort, columns]);
+	}, [rows, filter, filterText, sort, columns, ordering, searching]);
 
 	// What makes a row open: a click on it, or Enter while the row itself has the focus. A link, a button
 	// or a field in the row keeps its own clicks and keys.
@@ -89,18 +105,37 @@ export function DataTable<Row>({
 		},
 	});
 
-	const sortOn = (key: string) => setSort(sort?.key === key ? { key, descending: !sort.descending } : { key, descending: false });
+	// The field the service sorts a column by, or none.
+	const served = (column: Column<Row>) => (ordering && column.sortable ? (column.sortable === true ? column.key : column.sortable) : undefined);
+	const sortOn = (column: Column<Row>) => {
+		const field = served(column);
+		if (ordering && field) ordering.sortBy([ordering.sort[0] === field ? `-${field}` : field]);
+		else setSort(sort?.key === column.key ? { key: column.key, descending: !sort.descending } : { key: column.key, descending: false });
+	};
+	const order = (column: Column<Row>): "ascending" | "descending" | undefined => {
+		const field = served(column);
+		if (ordering) return !field ? undefined : ordering.sort[0] === field ? "ascending" : ordering.sort[0] === `-${field}` ? "descending" : undefined;
+		return sort?.key === column.key ? (sort.descending ? "descending" : "ascending") : undefined;
+	};
 
 	return (
 		<div className="data-table-frame">
-			{filterText && <input className="table-filter" placeholder="Find" value={filter} onChange={e => setFilter(e.target.value)} aria-label={`Find in ${label ?? "the table"}`} />}
+			{(filterText || searching) && (
+				<input
+					className="table-filter"
+					placeholder="Find"
+					value={searching ? searching.q : filter}
+					onChange={e => (searching ? searching.search(e.target.value) : setFilter(e.target.value))}
+					aria-label={`Find in ${label ?? "the table"}`}
+				/>
+			)}
 			<table className="data-table" aria-label={label}>
 				<thead>
 					<tr>
 						{columns.map(column => (
-							<th key={column.key} aria-sort={sort?.key === column.key ? (sort.descending ? "descending" : "ascending") : undefined}>
-								{column.sortBy ? (
-									<button type="button" className="sort" onClick={() => sortOn(column.key)}>
+							<th key={column.key} aria-sort={order(column)}>
+								{(ordering ? served(column) : column.sortBy) ? (
+									<button type="button" className="sort" onClick={() => sortOn(column)}>
 										{column.label}
 									</button>
 								) : (

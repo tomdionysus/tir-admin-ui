@@ -5,31 +5,31 @@
 0.1.6 is public at https://github.com/tomdionysus/tir-admin-ui: `main`, `develop` and the tags, and the
 same on the forge (compared on 2026-12-13; no branch named HEAD on either).
 
-In progress (2026-12-13): the capability audit's fixes (coordinator agreed each), uncommitted on
-`develop` past ba8257f:
+In progress (2026-12-13): done and uncommitted, gate 156 tests, types clean: the whole-list sort,
+filters and search (tir-admin's admin-api.md "Lists", in tir-admin develop at 65df4fc). `ListQuery`
+and `listParams`; `useCursorPages` and `useReading` give `load` the query and answer `ordering` (and
+`useCursorPages` `searching` and `filterBy`); `DataTable` asks the service through a column's
+`sortable` and the find box; Members asks for `sort=state,id` and no longer sorts the page; Members
+and Peers sort by a column through the service. `docs/components.md` updated. Red seen first: the
+missing module, and 7 failures in the shared screens.
 
-- Done, gate 152 tests, types clean: `stepUp(header)` answers a step-up's `{ acr, maxAge }`;
-  `onUnauthorised`, `BearerEvents`' callback and the contract's `reauthenticate` carry `maxAge` as a
-  second, optional argument; `lughSignInUrl` takes the step-up and sends `acr_values` and `max_age`;
-  the event parser has no length limit unless given one, and `BearerEvents` takes it. Docs updated.
-- Not started: `DataTable` and `useCursorPages` passing a sort and a filter to the request
-  (tir-admin's admin-api.md "Lists", in tir-admin develop at 65df4fc), Members asking for `sort=state,id`.
-
-The shared screens are on `develop` (b6a70db), and Tir Admin's full gate passed on them. Tir Admin's
-history was rewritten on 2026-12-13, so its older ids quoted here no longer exist: its develop is
-65df4fc and its `feature/shared-screens` 1fedc9c.
+On `develop`, on both remotes: the shared screens (b6a70db, Tir Admin's full gate passed on them) and
+the capability fixes (ac0babe, 152 tests: `stepUp`, `maxAge` through `onUnauthorised`,
+`reauthenticate` and `lughSignInUrl`, and no default limit on an event's length). Tir Admin has
+taken `maxAge` up, red first, on its side. The coordinator has put "honour max_age and acr_values"
+on its list for Lugh, which is stopped. Tir Admin's history was rewritten on 2026-12-13, so its older
+ids no longer exist: its develop is 65df4fc and its `feature/shared-screens` 1fedc9c.
 
 Next, in order:
 
-1. Tell Tir Admin of the contract's new `maxAge` (compatible: an older console ignores it), and ask
-   the coordinator to put "honour `max_age`" on Lugh's plan (Lugh is stopped; its plan is not ours to
-   write).
-2. Sort and filter through `DataTable` and `useCursorPages`, red first; Members by `sort=state,id`.
-3. Ask the maintainer to commit and push both.
-4. 0.1.7 waits until Tir Admin's own release needs it (the coordinator's ruling, 2026-12-13), with the
+1. Tell Tir Admin; ask the maintainer to commit and push it.
+2. Open: the shared screens offer no filter or search box yet. A search on `useReading` would show
+   "Reading" at each keystroke and lose the box's focus, so it needs a reading that keeps the table
+   while it reads. Nobody has asked for it; raise it with Tir Admin if a screen needs it.
+3. 0.1.7 waits until Tir Admin's own release needs it (the coordinator's ruling, 2026-12-13), with the
    coordinator's and the maintainer's yes. LLMS.yaml's `checked_against` moves with the tag, and
    LLMS.yaml is brought up to these changes before it.
-5. Take "No service does yet" out of `LLMS.yaml` when Lugh's use is public. Waits on Lugh's session.
+4. Take "No service does yet" out of `LLMS.yaml` when Lugh's use is public. Waits on Lugh's session.
 
 Planned for 0.1.7, everything there is (no descope proposed):
 
@@ -37,10 +37,10 @@ Planned for 0.1.7, everything there is (no descope proposed):
   strict readers and `ApiClient.read`. Built and on `develop` (b6a70db).
 - A section's scope as a list of scopes, any one of which will do. On `develop`.
 - From the capability audit (2026-12-13), agreed with the coordinator:
-  - Done: `BearerEvents` takes `longest`, and there is no limit unless given.
-  - Done: a step-up challenge's `max_age` (RFC 9470) is carried through `reauthenticate` to the sign-in
-    request. Lugh's sign-in honouring it is Lugh's, and waits there while Lugh is stopped.
-  - `DataTable` and `useCursorPages` pass a sort and a filter through to the request, so the service
+  - Done (ac0babe): `BearerEvents` takes `longest`, and there is no limit unless given.
+  - Done (ac0babe): a step-up challenge's `max_age` (RFC 9470) is carried through `reauthenticate` to
+    the sign-in request. Lugh's sign-in honouring it is on the coordinator's list for Lugh.
+  - Done, uncommitted: `DataTable` and `useCursorPages` pass a sort and a filter through to the request, so the service
     orders and filters the whole list (tir-admin's admin-api.md "Lists", in tir-admin develop at 65df4fc); a change of
     either starts from the first page. Members then ask for `sort=state,id` rather than sorting the
     page shown.
@@ -98,6 +98,10 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
   plugin built on it can show and do everything its service's admin API offers. A limit that comes
   from how we built things is a defect, reported to the coordinator with its cause and layer before
   it is fixed. Audit of 2026-12-13: four found, listed under 0.1.7.
+
+- **No sign-in by pasting a token into a page, anywhere** (the maintainer, 2026-12-13, through the Lir
+  Development Cluster session: "You never sign in by pasting a token in a webpage"). Checked that day:
+  the library has no such path or component; a token reaches it only from `PluginHost.accessToken()`.
 
 - **One minor ahead, and everything planned is in it** (the maintainer, 2026-12-13, through the Lir
   Development Cluster session, which corrected its first relay: "ALL new functionality planned until
@@ -172,6 +176,13 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
   limit; a plugin that wants a bound gives `BearerEvents` one.
 - 2026-12-13: `maxAge` is a second optional argument of `onUnauthorised` and `reauthenticate`
   rather than an object in place of `acr`, so every plugin and console of 0.1.6 goes on working.
+
+- 2026-12-13: a list's filter is an object per field (a value, a list of values, or `gt`/`gte`/`lt`/
+  `lte`), not the query string's keys. Reason: a screen builds it from fields, and `listParams` alone
+  knows the brackets.
+- 2026-12-13: the find box asks the service at every keystroke, with no delay. Reason: a delay needs a
+  timer port in a component that has none, and only the last answer is shown; revisit if a service
+  finds it heavy.
 
 ## Open
 

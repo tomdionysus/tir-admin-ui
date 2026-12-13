@@ -11,6 +11,7 @@
 // state a newer Dannan says) is drawn plain, not refused.
 
 import type { ApiClient } from "./api";
+import { listParams, noQuery, type ListQuery } from "./listQuery";
 import type { Page } from "../hooks/useCursorPages";
 
 export class ShapeError extends Error {}
@@ -159,6 +160,7 @@ export async function readAs<T>(api: ApiClient, path: string, shape: Read<T>): P
 }
 
 // A list's page by its cursor, `limit` at a time.
-export function paged(path: string, cursor: string | undefined, limit = 50): string {
-	return cursor === undefined ? `${path}?limit=${limit}` : `${path}?limit=${limit}&cursor=${encodeURIComponent(cursor)}`;
+export function paged(path: string, cursor: string | undefined, query: ListQuery = noQuery, limit = 50): string {
+	const asked = listParams(query);
+	return `${path}?limit=${limit}${cursor === undefined ? "" : `&cursor=${encodeURIComponent(cursor)}`}${asked ? `&${asked}` : ""}`;
 }

@@ -19,6 +19,7 @@ import { useApi } from "../hooks/useApi";
 import { useReading } from "../hooks/useReading";
 import type { ApiClient } from "../lib/api";
 import { duration, offset, whenMs } from "../lib/format";
+import type { ListQuery } from "../lib/listQuery";
 import type { Section } from "../lib/sections";
 import {
 	clockShape,
@@ -37,7 +38,6 @@ import {
 import { Copyable, Heading, readScopes, Shown, yesNo, type Copy } from "./Reading";
 
 const MEMBER_TONES: Record<string, Tone> = { present: "good", draining: "warn", silent: "bad", departed: "unknown" };
-const MEMBER_ORDER: Record<string, number> = { silent: 0, draining: 1, departed: 2, present: 3 };
 const LANE_TONES: Record<string, Tone> = { none: "bad", relayed: "warn", ordinary: "good", punched: "good" };
 const PARTITION_TONES: Record<string, Tone> = { whole: "good", majority: "warn", minority: "bad", leaving: "unknown" };
 const CLOCK_TONES: Record<string, Tone> = { issuing: "good", silent: "bad" };
@@ -53,11 +53,11 @@ export function ClockPill({ clock }: { clock: Clock }) {
 }
 
 // What a screen reads: its own route and the node that answered, both afresh on "Read again".
-function useScreen<T>(load: (api: ApiClient, cursor: string | undefined) => Promise<T>) {
+function useScreen<T>(load: (api: ApiClient, cursor: string | undefined, query: ListQuery) => Promise<T>, initial: Partial<ListQuery> = {}) {
 	const api = useApi();
 	const [round, setRound] = useState(0);
 	const node = useReading(() => readAs(api, "/api/v1/node", nodeShape), [api, round]);
-	const main = useReading(cursor => load(api, cursor), [api, round]);
+	const main = useReading((cursor, query) => load(api, cursor, query), [api, round], initial);
 	return { main, node: node.reading.state === "read" ? node.reading.value.id : undefined, again: () => setRound(round + 1) };
 }
 
@@ -66,15 +66,16 @@ function Whose({ node }: { node: string | undefined }) {
 }
 
 function Members({ service, copy }: { service: string; copy?: Copy | undefined }) {
-	const { main, node, again } = useScreen((api, cursor) => readAs(api, paged("/api/v1/dannan/members", cursor), membersShape));
+	// Dannan's own order, asked for in so many words: the silent first, then by id.
+	const { main, node, again } = useScreen((api, cursor, query) => readAs(api, paged("/api/v1/dannan/members", cursor, query), membersShape), { sort: ["state", "id"] });
 	const columns: Column<Member>[] = [
-		{ key: "id", label: "Id", render: m => <Copyable text={m.id} copy={copy} /> },
-		{ key: "state", label: "State", render: m => <StatusPill state={m.state} tones={MEMBER_TONES} /> },
-		{ key: "vote", label: "Vote" },
-		{ key: "reachable", label: "Reachable", render: m => yesNo(m.reachable) },
-		{ key: "absent", label: "Absent for", render: m => (m.absent_for_ms === null || m.reachable ? "" : duration(m.absent_for_ms)) },
-		{ key: "path_class", label: "Path class" },
-		{ key: "failure_domain", label: "Failure domain" },
+		{ key: "id", label: "Id", render: m => <Copyable text={m.id} copy={copy} />, sortable: true },
+		{ key: "state", label: "State", render: m => <StatusPill state={m.state} tones={MEMBER_TONES} />, sortable: true },
+		{ key: "vote", label: "Vote", sortable: true },
+		{ key: "reachable", label: "Reachable", render: m => yesNo(m.reachable), sortable: true },
+		{ key: "absent", label: "Absent for", render: m => (m.absent_for_ms === null || m.reachable ? "" : duration(m.absent_for_ms)), sortable: "absent_for_ms" },
+		{ key: "path_class", label: "Path class", sortable: true },
+		{ key: "failure_domain", label: "Failure domain", sortable: true },
 		{
 			key: "capabilities",
 			label: "Capabilities",
@@ -88,16 +89,15 @@ function Members({ service, copy }: { service: string; copy?: Copy | undefined }
 				</span>
 			),
 		},
-		{ key: "incarnation", label: "Incarnation", render: m => <span className="mono">{m.incarnation ?? ""}</span> },
+		{ key: "incarnation", label: "Incarnation", render: m => <span className="mono">{m.incarnation ?? ""}</span>, sortable: true },
 	];
-	const rank = (m: Member) => MEMBER_ORDER[m.state] ?? 4;
 	return (
 		<div className="page">
 			<Heading title="Members" again={again} />
 			<Whose node={node} />
 			<section className="panel">
 				<Shown reading={main.reading} what="the members" scope={readScopes(service)} again={main.again}>
-					{page => <DataTable label="Members" columns={columns} rows={[...page.items].sort((a, b) => rank(a) - rank(b) || byId(a, b))} rowKey={m => m.id} paging={main.paging(page.next)} empty="No members" />}
+					{page => <DataTable label="Members" columns={columns} rows={page.items} rowKey={m => m.id} paging={main.paging(page.next)} ordering={main.ordering} empty="No members" />}
 				</Shown>
 			</section>
 		</div>
@@ -109,14 +109,14 @@ function Lane({ lane }: { lane: string | null }) {
 }
 
 function Peers({ service, copy }: { service: string; copy?: Copy | undefined }) {
-	const { main, node, again } = useScreen((api, cursor) => readAs(api, paged("/api/v1/dannan/peers", cursor), peersShape));
+	const { main, node, again } = useScreen((api, cursor, query) => readAs(api, paged("/api/v1/dannan/peers", cursor, query), peersShape));
 	const columns: Column<Peer>[] = [
-		{ key: "id", label: "Id", render: p => <Copyable text={p.id} copy={copy} /> },
-		{ key: "direct", label: "Direct", render: p => yesNo(p.direct) },
-		{ key: "inbound", label: "Inbound capable", render: p => yesNo(p.inbound_capable) },
+		{ key: "id", label: "Id", render: p => <Copyable text={p.id} copy={copy} />, sortable: true },
+		{ key: "direct", label: "Direct", render: p => yesNo(p.direct), sortable: true },
+		{ key: "inbound", label: "Inbound capable", render: p => yesNo(p.inbound_capable), sortable: "inbound_capable" },
 		{ key: "control", label: "Control lane", render: p => <Lane lane={p.lanes.control} /> },
 		{ key: "data", label: "Data lane", render: p => <Lane lane={p.lanes.data} /> },
-		{ key: "rtt", label: "Round trip", render: p => (p.rtt_ms === null ? "" : `${p.rtt_ms} ms`) },
+		{ key: "rtt", label: "Round trip", render: p => (p.rtt_ms === null ? "" : `${p.rtt_ms} ms`), sortable: "rtt_ms" },
 	];
 	return (
 		<div className="page">
@@ -129,7 +129,7 @@ function Peers({ service, copy }: { service: string; copy?: Copy | undefined }) 
 							<p>
 								This node's path class: <span className="mono">{page.path_class ?? "unknown"}</span>
 							</p>
-							<DataTable label="Peers" columns={columns} rows={page.items} rowKey={p => p.id} paging={main.paging(page.next)} empty="No peers" />
+							<DataTable label="Peers" columns={columns} rows={page.items} rowKey={p => p.id} paging={main.paging(page.next)} ordering={main.ordering} empty="No peers" />
 						</>
 					)}
 				</Shown>

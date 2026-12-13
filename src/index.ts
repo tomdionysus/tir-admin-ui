@@ -21,12 +21,13 @@ export { visible, type Section } from "./lib/sections";
 export { ApiContext, useApi } from "./hooks/useApi";
 export { useAct } from "./hooks/useAct";
 export { useCursorPages, type Page } from "./hooks/useCursorPages";
+export { listParams, noQuery, type FieldFilter, type ListQuery } from "./lib/listQuery";
 export { EventsContext, useEvents, type EventsOptions } from "./hooks/useEvents";
 export { useLoad } from "./hooks/useLoad";
 export { useReading, type Reading } from "./hooks/useReading";
 
 export { Confirm, useConfirm } from "./components/Confirm";
-export { DataTable, type Column, type Paging } from "./components/DataTable";
+export { DataTable, type Column, type Ordering, type Paging, type Searching } from "./components/DataTable";
 export { DetailPanel, type Detail } from "./components/DetailPanel";
 export { Messages } from "./components/Messages";
 export { NavBar } from "./components/NavBar";

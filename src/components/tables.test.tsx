@@ -9,6 +9,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useCursorPages, type Page } from "../hooks/useCursorPages";
+import { listParams, type ListQuery } from "../lib/listQuery";
 import { DataTable, type Column } from "./DataTable";
 import { DetailPanel } from "./DetailPanel";
 import { SecretOnce } from "./SecretOnce";
@@ -123,7 +124,56 @@ describe("useCursorPages", () => {
 
 		await act(async () => fireEvent.click(screen.getByRole("button", { name: "Previous" })));
 		await waitFor(() => expect(names()).toEqual(["lir/a"]));
-		expect(load).toHaveBeenLastCalledWith("c2");
+		expect(load).toHaveBeenLastCalledWith("c2", { sort: [], filter: {}, q: "" });
+	});
+});
+
+// A list the service sorts and filters over the whole of it, with the table it fills.
+function Ordered({ load }: { load: (cursor: string | undefined, query: ListQuery) => Promise<Page<Topic>> }) {
+	const pages = useCursorPages(load, [], { sort: ["-subscribers"] });
+	const sortable: Column<Topic>[] = [
+		{ key: "name", label: "Topic", sortable: true },
+		{ key: "subscribers", label: "Subscribers", sortable: true },
+	];
+	return <DataTable columns={sortable} rows={pages.items} rowKey={row => row.name} paging={pages} ordering={pages.ordering} searching={pages.searching} label="topics" />;
+}
+
+describe("a list the service sorts and filters", () => {
+	it("asks the service for the order and the search, starts again from the first page on a change, and leaves the rows as served", async () => {
+		const load = vi.fn(async (cursor: string | undefined, _query: ListQuery): Promise<Page<Topic>> => (cursor ? { items: [topics[2]], next: null } : { items: topics, next: "c2" }));
+		render(<Ordered load={load} />);
+		await waitFor(() => expect(names()).toEqual(["lir/b", "lir/a", "mimir/c"]));
+		expect(load).toHaveBeenLastCalledWith(undefined, { sort: ["-subscribers"], filter: {}, q: "" });
+		expect(screen.getByRole("columnheader", { name: "Subscribers" }).getAttribute("aria-sort")).toBe("descending");
+
+		await act(async () => fireEvent.click(screen.getByRole("button", { name: "Next" })));
+		await waitFor(() => expect(load).toHaveBeenLastCalledWith("c2", { sort: ["-subscribers"], filter: {}, q: "" }));
+
+		await act(async () => fireEvent.click(screen.getByRole("button", { name: "Topic" })));
+		await waitFor(() => expect(load).toHaveBeenLastCalledWith(undefined, { sort: ["name"], filter: {}, q: "" }));
+		// As served: the table does not sort the page itself.
+		await waitFor(() => expect(names()).toEqual(["lir/b", "lir/a", "mimir/c"]));
+		expect(screen.getByRole("columnheader", { name: "Topic" }).getAttribute("aria-sort")).toBe("ascending");
+		await act(async () => fireEvent.click(screen.getByRole("button", { name: "Topic" })));
+		await waitFor(() => expect(load).toHaveBeenLastCalledWith(undefined, { sort: ["-name"], filter: {}, q: "" }));
+
+		await act(async () => fireEvent.click(screen.getByRole("button", { name: "Next" })));
+		await act(async () => fireEvent.change(screen.getByLabelText("Find in topics"), { target: { value: "zz" } }));
+		await waitFor(() => expect(load).toHaveBeenLastCalledWith(undefined, { sort: ["-name"], filter: {}, q: "zz" }));
+		// Not filtered here either: what the service answered is shown.
+		await waitFor(() => expect(names()).toEqual(["lir/b", "lir/a", "mimir/c"]));
+	});
+});
+
+describe("listParams", () => {
+	it("writes the sort, the filters and the search as the service's lists take them", () => {
+		expect(listParams({ sort: [], filter: {}, q: "" })).toBe("");
+		const params = new URLSearchParams(listParams({ sort: ["state", "-id"], filter: { state: ["silent", "draining"], joined: { gte: "2026-12-01T00:00:00Z" }, rack: "a" }, q: "rack a" }));
+		expect(params.get("sort")).toBe("state,-id");
+		expect(params.get("filter[state]")).toBe("silent,draining");
+		expect(params.get("filter[joined][gte]")).toBe("2026-12-01T00:00:00Z");
+		expect(params.get("filter[rack]")).toBe("a");
+		expect(params.get("q")).toBe("rack a");
 	});
 });
 

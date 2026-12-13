@@ -90,13 +90,16 @@ const clock = {
 	raises_off_loop: 3,
 };
 
+// Members as Dannan's contract orders them by default, asked for in so many words.
+const MEMBERS = "/api/v1/dannan/members?limit=50&sort=state%2Cid";
+
 // The service, answering each path as the test says; a test changes an answer to see it read again.
 function service() {
 	const answers: Record<string, () => Response | Promise<Response>> = {
 		"/api/v1/whoami": json(whoami),
 		"/api/v1/node": json(node),
 		"/api/v1/cluster?limit=50": json(cluster),
-		"/api/v1/dannan/members?limit=50": json(members),
+		[MEMBERS]: json(members),
 		"/api/v1/dannan/peers?limit=50": json(peers),
 		"/api/v1/dannan/partition": json(partition),
 		"/api/v1/dannan/clock": json(clock),
@@ -131,7 +134,7 @@ const places: Place[] = [
 	{ name: "You", path: "/", reads: "/api/v1/whoami", within: "You", read: "Ada", broken: json({ ...whoami, scopes: "lir:read" }), field: "scopes" },
 	{ name: "This node", path: "/", reads: "/api/v1/node", within: "This node", read: "3 d 4 h", broken: json({ ...node, uptime_s: "1" }), field: "uptime_s" },
 	{ name: "The cluster", path: "/", reads: "/api/v1/cluster?limit=50", within: "The cluster", read: "10.0.0.2:7400", broken: json({ ...cluster, next: 3 }), field: "next" },
-	{ name: "Members", path: "/dannan/members", reads: "/api/v1/dannan/members?limit=50", read: "4 m 12 s", broken: json({ items: [{ ...members.items[0], reachable: "yes" }], next: null }), field: "items[0].reachable" },
+	{ name: "Members", path: "/dannan/members", reads: MEMBERS, read: "4 m 12 s", broken: json({ items: [{ ...members.items[0], reachable: "yes" }], next: null }), field: "items[0].reachable" },
 	{ name: "Peers", path: "/dannan/peers", reads: "/api/v1/dannan/peers?limit=50", read: "18 ms", broken: json({ ...peers, items: [{ ...peers.items[0], lanes: null }] }), field: "items[0].lanes" },
 	{ name: "Partition", path: "/dannan/partition", reads: "/api/v1/dannan/partition", read: "This node acts for nobody", broken: json({ ...partition, majority: 0 }), field: "majority" },
 	{ name: "Clock", path: "/dannan/clock", reads: "/api/v1/dannan/clock", read: "Issues no timestamps", broken: json({ ...clock, offsets: null }), field: "offsets" },
@@ -295,16 +298,45 @@ describe("the Dannan screens", () => {
 		expect(await screen.findByText(/The reading of node-1, the node that answered/)).toBeTruthy();
 	});
 
-	it("Members: sorts the silent first, then draining, departed and present, then by id, and shows the absence", async () => {
-		const { api } = service();
+	it("Members: asks the service for its order by state then id, shows them as served, and shows the absence", async () => {
+		const { asked, api } = service();
 		show(api, "/dannan/members");
 		const table = await screen.findByRole("table");
-		expect(firstCells(table)).toEqual(["node-2", "node-3", "node-0", "node-1"]);
-		const silent = within(table).getAllByRole("row")[1];
+		expect(asked).toContain(MEMBERS);
+		expect(firstCells(table)).toEqual(["node-1", "node-2", "node-0", "node-3"]);
+		expect(within(table).getByRole("columnheader", { name: "State" }).getAttribute("aria-sort")).toBe("ascending");
+		const silent = within(table).getAllByRole("row")[2];
 		expect(within(silent).getByText("silent").className).toBe("pill bad");
 		expect(within(silent).getByText("4 m 12 s")).toBeTruthy();
 		expect(within(silent).getByText("bit:9")).toBeTruthy();
-		expect(within(within(table).getAllByRole("row")[2]).getByText("draining").className).toBe("pill warn");
+		expect(within(within(table).getAllByRole("row")[4]).getByText("draining").className).toBe("pill warn");
+	});
+
+	it("Members: asks the service for another order by a column, from the first page", async () => {
+		const { answers, asked, api } = service();
+		answers[MEMBERS] = json({ ...members, next: "c2" });
+		answers["/api/v1/dannan/members?limit=50&cursor=c2&sort=state%2Cid"] = json({ items: [member("node-9", "present")], next: null });
+		answers["/api/v1/dannan/members?limit=50&sort=-state"] = json(members);
+		answers["/api/v1/dannan/members?limit=50&sort=absent_for_ms"] = json(members);
+		show(api, "/dannan/members");
+		fireEvent.click(await screen.findByRole("button", { name: "Next" }));
+		expect(await screen.findByText("node-9")).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: "State" }));
+		expect(await screen.findByText("node-1")).toBeTruthy();
+		expect(asked.at(-1)).toBe("/api/v1/dannan/members?limit=50&sort=-state");
+		expect(screen.getByRole("columnheader", { name: "State" }).getAttribute("aria-sort")).toBe("descending");
+		fireEvent.click(screen.getByRole("button", { name: "Absent for" }));
+		await waitFor(() => expect(asked.at(-1)).toBe("/api/v1/dannan/members?limit=50&sort=absent_for_ms"));
+		expect(screen.queryByRole("button", { name: "Capabilities" })).toBeNull();
+	});
+
+	it("Peers: asks the service for an order by a column", async () => {
+		const { answers, asked, api } = service();
+		answers["/api/v1/dannan/peers?limit=50&sort=rtt_ms"] = json(peers);
+		show(api, "/dannan/peers");
+		fireEvent.click(await screen.findByRole("button", { name: "Round trip" }));
+		await waitFor(() => expect(asked.at(-1)).toBe("/api/v1/dannan/peers?limit=50&sort=rtt_ms"));
+		expect(await screen.findByText("18 ms")).toBeTruthy();
 	});
 
 	it("Peers: names this node's path class, and a lane with no route", async () => {

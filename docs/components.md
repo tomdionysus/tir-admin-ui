@@ -30,7 +30,7 @@ function Topics() {
 | --- | --- | --- |
 | `AdminShell` | The bar, the sections, who is signed in, and the page around every screen | `embedded` leaves the wordmark, the account, the way out and the footer to the console. `signOut` is a form posted to the service, or a callback |
 | `NavBar` | The sections alone; `AdminShell` has it already | Shows a `Section` only to someone with its `scope`, or with any one of a list of scopes; one without a scope is everyone's |
-| `DataTable` | Rows of records | A column sorts when it has `sortBy`. The filter box is there when `filterText` is given. Both work on the rows given, so on one page of a paged list. `rows` undefined is still loading; an empty list shows `empty`. With `onRowClick` a row opens by a click, or by Enter when it has the focus; a link, a button or a field in the row keeps its own clicks. `expanded` gives what is open under a row, or nothing for a closed one; the screen keeps which are open |
+| `DataTable` | Rows of records | A column sorts when it has `sortBy`. The filter box is there when `filterText` is given. Both work on the rows given, so on one page of a paged list. For a list the service sorts and searches whole, give `ordering` and `searching` (from `useCursorPages`): a column with `sortable` (`true` for its key's field, or the field's name) then asks the service, the box asks it for `q`, and the rows are shown as served. `rows` undefined is still loading; an empty list shows `empty`. With `onRowClick` a row opens by a click, or by Enter when it has the focus; a link, a button or a field in the row keeps its own clicks. `expanded` gives what is open under a row, or nothing for a closed one; the screen keeps which are open |
 | `DetailPanel` | One record's fields | A field with `copy` has a button when `onCopy` is given: `copyText` in a browser |
 | `StatusPill` | A state, coloured by the service's own map of state to `Tone` | `good`, `warn`, `bad` or `unknown`. A state not in the map is drawn plain |
 | `Messages` | What was done, or the error | `loadError` is for a failed read, `error` and `message` for a change |
@@ -51,7 +51,8 @@ const sections = [{ to: "", label: "Overview" }, ...dannanSections("lir")];
 - `Overview`: You, This node and The cluster, read at once, each failing alone; `dannan` adds the
   partition and the clock, each linking to its screen.
 - `dannanRoutes(service, { copy })`: `dannan/members`, `dannan/peers`, `dannan/partition` and
-  `dannan/clock`. `dannanSections(service)` gives their sections, at scope `<service>:read` or `<service>:admin`, since admin gives read.
+  `dannan/clock`. Members asks Dannan for its own order, `sort=state,id`, and Members and Peers ask the
+  service for another by a column; neither reorders a page. `dannanSections(service)` gives their sections, at scope `<service>:read` or `<service>:admin`, since admin gives read.
 - `service` is the service's name, not its cluster's id: a 403 names `<service>:read` and `<service>:admin`. `copy` is
   optional; without it an id is plain text.
 - Each reading is in one of four states: reading, read, refused (a 403) and failed (a 401 included),
@@ -65,11 +66,21 @@ const sections = [{ to: "", label: "Overview" }, ...dannanSections("lir")];
 | --- | --- | --- |
 | `useApi<T>()` | The client the root gave, as the service's own class | Throws without an `ApiContext` above it |
 | `useLoad(load, deps)` | `value`, `error`, `reload` | Reads again when `deps` change. The last value stays while it reads, and when a read fails. Only the answer to the last question counts |
-| `useCursorPages(load, deps)` | `items`, `error`, `reload`, and the paging | `load` is given a cursor and answers a `Page`: `items`, and `next` or null. The whole answer fits `DataTable`'s `paging`. A change of `deps` starts from the first page |
+| `useCursorPages(load, deps, initial)` | `items`, `error`, `reload`, the paging, `query`, `ordering`, `searching`, `filterBy` | `load` is given a cursor and the `ListQuery` (`sort`, `filter`, `q`; `initial` first) and answers a `Page`: `items`, and `next` or null. `listParams(query)` writes the query as a Tir stack list takes it (tir-admin's admin-api.md, "Lists"). The whole answer fits `DataTable`'s `paging`, `ordering` and `searching`. A change of the query or of `deps` starts from the first page |
 | `useAct(after)` | `act`, `error`, `message`, `busy` | `act(change, done)` answers whether it worked, says `done`, then runs `after`, usually a `reload`. `busy` until all of it has ended: give it to a button as `disabled`. A second change is not refused |
 | `useConfirm()` | `ask`, `dialog` | Draw `dialog` in the screen. `ask(title, body, action, run, danger)` runs `run` only when confirmed; `danger` is true unless said |
-| `useReading(load, deps)` | `reading`, `again`, `paging(next)` | A shared screen's reading: `reading`, then `read` with the `value`, `refused` on a 403 or `failed` with the `message`. `again` reads afresh and keeps nothing. `load` is given the cursor of the page shown; `paging` fits `DataTable` |
+| `useReading(load, deps, initial)` | `reading`, `again`, `paging(next)`, `ordering` | A shared screen's reading: `reading`, then `read` with the `value`, `refused` on a 403 or `failed` with the `message`. `again` reads afresh and keeps nothing. `load` is given the cursor of the page shown and the `ListQuery`; `paging` and `ordering` fit `DataTable` |
 | `useEvents(url, onEvent, options)` | `connected`, `error` | Each event's data as JSON. `options.events` names the events. An undefined `url` opens nothing. Throws without an `EventsContext` above it |
+
+A list the service sorts and searches whole:
+
+```tsx
+const pages = useCursorPages((cursor, query) => api.topics(cursor, listParams(query)), [api], { sort: ["name"] });
+const columns = [{ key: "name", label: "Name", sortable: true as const }, { key: "depth", label: "Depth", sortable: true as const }];
+return <DataTable label="Topics" columns={columns} rows={pages.items} rowKey={t => t.name} paging={pages} ordering={pages.ordering} searching={pages.searching} />;
+```
+
+The box asks the service at each keystroke, and only the last answer is shown.
 
 ## The client
 

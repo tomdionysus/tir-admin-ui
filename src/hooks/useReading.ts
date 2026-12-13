@@ -7,8 +7,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { Paging } from "../components/DataTable";
+import type { Ordering, Paging } from "../components/DataTable";
 import { ApiError, errorOf } from "../lib/api";
+import { noQuery, type ListQuery } from "../lib/listQuery";
 
 // Where a reading is: under way, read, refused for want of a scope (a 403), or failed for any other
 // reason, a 401 included, as the client has already told the host of that.
@@ -16,9 +17,11 @@ export type Reading<T> = { state: "reading" } | { state: "read"; value: T } | { 
 
 // One thing read for a shared screen, by the cursor of the page shown when it is a list. `again`
 // reads afresh, keeping nothing from before; a change of `deps` does the same. Only the answer to the
-// last question counts.
-export function useReading<T>(load: (cursor: string | undefined) => Promise<T>, deps: unknown[] = []) {
+// last question counts. A list is ordered by the service, by the query load is given (initial first);
+// ordering asks for another, from the first page.
+export function useReading<T>(load: (cursor: string | undefined, query: ListQuery) => Promise<T>, deps: unknown[] = [], initial: Partial<ListQuery> = {}) {
 	const [reading, setReading] = useState<Reading<T>>({ state: "reading" });
+	const [query, setQuery] = useState<ListQuery>(() => ({ ...noQuery, ...initial }));
 	const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
 	const cursor = cursors[cursors.length - 1];
 	const asked = useRef(0);
@@ -27,13 +30,13 @@ export function useReading<T>(load: (cursor: string | undefined) => Promise<T>, 
 		const mine = ++asked.current;
 		setReading({ state: "reading" });
 		try {
-			const value = await load(cursor);
+			const value = await load(cursor, query);
 			if (mine === asked.current) setReading({ state: "read", value });
 		} catch (e) {
 			if (mine !== asked.current) return;
 			setReading(e instanceof ApiError && e.status === 403 ? { state: "refused" } : { state: "failed", message: errorOf(e) });
 		}
-	}, [cursor, ...deps]);
+	}, [cursor, query, ...deps]);
 
 	useEffect(() => {
 		again();
@@ -50,5 +53,13 @@ export function useReading<T>(load: (cursor: string | undefined) => Promise<T>, 
 		number: cursors.length,
 	});
 
-	return { reading, again, paging };
+	const ordering: Ordering = {
+		sort: query.sort,
+		sortBy: sort => {
+			setQuery(asked => ({ ...asked, sort }));
+			setCursors([undefined]);
+		},
+	};
+
+	return { reading, again, paging, ordering };
 }

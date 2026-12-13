@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { errorOf } from "../lib/api";
+import { noQuery, type FieldFilter, type ListQuery } from "../lib/listQuery";
 
 // One page of a list the service hands out by an opaque cursor: the items, and the cursor of the
 // page after, or none at the end.
@@ -15,8 +16,16 @@ export type Page<T> = { items: T[]; next: string | null };
 
 // A list read a page at a time by the service's cursor (Lir's topics, Mimir's keys): the page shown,
 // forward by the cursor the service gave, back by the cursors already seen. reload() reads the page
-// shown again, after a change.
-export function useCursorPages<T>(load: (cursor: string | undefined) => Promise<Page<T>>, deps: unknown[] = []) {
+// shown again, after a change. The service orders, filters and searches the whole list by the query
+// load is given (listParams writes it); a change of the query starts again from the first page, and
+// ordering and searching hand it to a DataTable. initial is the query first asked, a service's own
+// order by default.
+export function useCursorPages<T>(
+	load: (cursor: string | undefined, query: ListQuery) => Promise<Page<T>>,
+	deps: unknown[] = [],
+	initial: Partial<ListQuery> = {},
+) {
+	const [query, setQuery] = useState<ListQuery>(() => ({ ...noQuery, ...initial }));
 	// The cursor of each page so far, the first undefined; the last is the page shown.
 	const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
 	const [page, setPage] = useState<Page<T> | undefined>(undefined);
@@ -28,14 +37,14 @@ export function useCursorPages<T>(load: (cursor: string | undefined) => Promise<
 	const reload = useCallback(async () => {
 		const mine = ++asked.current;
 		try {
-			const read = await load(cursor);
+			const read = await load(cursor, query);
 			if (mine !== asked.current) return;
 			setPage(read);
 			setError(undefined);
 		} catch (e) {
 			if (mine === asked.current) setError(errorOf(e));
 		}
-	}, [cursor, ...deps]);
+	}, [cursor, query, ...deps]);
 
 	useEffect(() => {
 		reload();
@@ -43,6 +52,11 @@ export function useCursorPages<T>(load: (cursor: string | undefined) => Promise<
 
 	// A change of what is listed (a filter the service applies, say) starts again from the first page.
 	useEffect(() => setCursors([undefined]), deps);
+
+	const ask = (change: Partial<ListQuery>) => {
+		setQuery(asked => ({ ...asked, ...change }));
+		setCursors([undefined]);
+	};
 
 	const next = () => {
 		if (page?.next) setCursors([...cursors, page.next]);
@@ -61,5 +75,9 @@ export function useCursorPages<T>(load: (cursor: string | undefined) => Promise<
 		hasPrevious: cursors.length > 1,
 		// Which page is shown, from 1.
 		number: cursors.length,
+		query,
+		ordering: { sort: query.sort, sortBy: (sort: string[]) => ask({ sort }) },
+		searching: { q: query.q, search: (q: string) => ask({ q }) },
+		filterBy: (filter: Record<string, FieldFilter>) => ask({ filter }),
 	};
 }
