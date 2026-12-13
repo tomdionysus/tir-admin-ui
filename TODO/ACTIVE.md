@@ -5,8 +5,8 @@
 0.1.6 is public at https://github.com/tomdionysus/tir-admin-ui: `main`, `develop` and the tags, and the
 same on the forge (compared on 2026-12-13; no branch named HEAD on either).
 
-In progress (2026-12-13): LLMS.yaml brought up to today's changes (step 1 below). `docs/using.md`
-still said an event is at most 4 Mi characters; corrected, uncommitted.
+Nothing in progress (2026-12-13). LLMS.yaml was brought up to today's changes and passes the
+LLMS.yaml checker at levels 1 and 2 (103ee3f); the coordinator was told.
 
 On `develop`, on both remotes: the shared screens (b6a70db), the capability fixes (ac0babe, 152
 tests), the whole-list sort, filters and search (aa2e907, 156 tests), and search and a state filter
@@ -18,10 +18,7 @@ rewritten on 2026-12-13: its develop is 65df4fc and its `feature/shared-screens`
 
 Next, in order:
 
-1. LLMS.yaml: bring it up to today's changes (new APIs, the unbounded event, `maxAge`, the list query,
-   `TimerContext`, the no-token-paste rule), asked by the coordinator for the maintainer. The format is
-   the LLMS.yaml session's (`../LLMS.yaml/docs/specification.md`); siblings' LLMS.yaml may be read.
-   Then tell the coordinator.
+1. Answer Tir Admin as its stand-in takes 9710dd7, and anything its users find.
 2. 0.1.7 waits until Tir Admin's own release needs it (the coordinator's ruling, 2026-12-13), with the
    coordinator's and the maintainer's yes. LLMS.yaml's `checked_against` moves with the tag.
 3. Take "No service does yet" out of `LLMS.yaml` when Lugh's use is public. Waits on Lugh's session.
