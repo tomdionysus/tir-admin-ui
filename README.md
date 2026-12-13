@@ -6,6 +6,10 @@ and hooks, and the contract between a service's admin screens and the Tir Admin 
 A service's admin UI uses it twice over, from one set of screens: standalone, at the service's own
 address, and as a plugin in the console.
 
+What it promises: a plugin built on it can show and do everything its service's admin API offers,
+at the scale the service works at. Nothing in the library is a reason for a screen to offer less;
+its only bounds are protective ones, each configurable and set where no legitimate use meets it.
+
 It is source, TypeScript and CSS, compiled by the Vite of the project that uses it. It brings no
 run-time dependency of its own; `react`, `react-dom` and `react-router` are the project's.
 

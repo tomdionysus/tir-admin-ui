@@ -16,16 +16,31 @@ with only `<service>:admin` saw no Dannan sections, and `duration` failed under
 
 Next, in order:
 
-1. Tir Admin runs its full gate in three browsers against `develop`, moves the console and the
-   stand-in plugin onto it, and changes its components.md to the scope union. Fixed here if it finds
-   more.
+1. Done 2026-12-13: Tir Admin's full gate passed on b6a70db (88 unit tests, and 35 end-to-end tests
+   in each of Chromium, Firefox and WebKit), and its components.md matches ours. Its side waits on
+   tir-admin's branch `feature/shared-screens` (047ae0e) until there is a tag to point at.
 2. 0.1.7 waits until Tir Admin's own release needs it (the coordinator's ruling, 2026-12-13: a version
-   exists only when a consumer will take it; the console is deferred behind Aonbharr). It then folds in
-   whatever has landed, with the coordinator's and the maintainer's yes. LLMS.yaml's `checked_against`
-   moves with the tag.
-3. Fix here what the other users find.
-4. Fix here what the other users find, each fix a tag asked for as above.
+   exists only when a consumer will take it; the console is deferred behind Aonbharr), with the
+   coordinator's and the maintainer's yes. LLMS.yaml's `checked_against` moves with the tag.
+3. Fix here what the other users find; fixes go in the version in work.
 4. Take "No service does yet" out of `LLMS.yaml` when Lugh's use is public. Waits on Lugh's session.
+
+Planned for 0.1.7, everything there is (no descope proposed):
+
+- The screens every plugin shares: `Overview`, `dannanRoutes`, `dannanSections`, `useReading`, the
+  strict readers and `ApiClient.read`. Built and on `develop` (b6a70db).
+- A section's scope as a list of scopes, any one of which will do. On `develop`.
+- From the capability audit (2026-12-13), agreed with the coordinator:
+  - `BearerEvents` takes `longest`, the longest event, which plugins could not raise.
+  - A step-up challenge's `max_age` (RFC 9470) is carried through `reauthenticate` to the sign-in
+    request. Lugh's sign-in honouring it is Lugh's, and waits there while Lugh is stopped.
+  - `DataTable` and `useCursorPages` pass a sort and a filter through to the request, so the service
+    orders and filters the whole list (tir-admin's admin-api.md "Lists", develop 794b40c); a change of
+    either starts from the first page. Members then ask for `sort=state,id` rather than sorting the
+    page shown.
+
+- Whatever Tir Admin's console, Lugh, Ilmarinen, tomcully.com or the cluster dashboard need from the
+  library as they move onto it, when they ask. Nothing asked for yet.
 
 Who uses it: the console, whose browser test passes with 0.1.6; Lugh's dashboard, with 0.1.5 on its
 `develop`, not public yet. Ilmarinen, tomcully.com and the cluster dashboard plan to move after their
@@ -63,6 +78,28 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
 
 - **No tag, version bump or release without the coordinator's fresh yes as well as the maintainer's**
   (the maintainer, 2026-12-13, through the Lir Development Cluster session).
+
+- **A release only for new functionality or a consumer that needs it** (the maintainer, 2026-12-13,
+  through the Lir Development Cluster session: "In general, there should only ever be a release if we
+  have new functionality or something needs it."), amended the same day: "Or, if there's software in
+  the wild and it's a bug fix - but not 10 patch versions for ten bugs - one patch version for 10
+  bugs." So fixes to a version already in use may go out as one patch carrying all of them, never one
+  per bug; otherwise fixes wait for the next release that qualifies. Being staged or tagged is no
+  reason to ship.
+
+- **The capability principle** (the maintainer, 2026-12-13;
+  `../lir-develop-cluster/docs/capability-principle.md`). The library's promise, in `README.md`: a
+  plugin built on it can show and do everything its service's admin API offers. A limit that comes
+  from how we built things is a defect, reported to the coordinator with its cause and layer before
+  it is fixed. Audit of 2026-12-13: four found, listed under 0.1.7.
+
+- **One minor ahead, and everything planned is in it** (the maintainer, 2026-12-13, through the Lir
+  Development Cluster session, which corrected its first relay: "ALL new functionality planned until
+  the end of time is 0.3.0. We MIGHT descope and leave more for 0.4.0, but we only plan one minor
+  version ahead."). Here the next minor's work is planned under 0.1.7, the version in work. Leaving
+  something out is a deliberate descope, proposed to the coordinator with its reason. Asking the coordinator for a version names the
+  new functionality or what needs it. 0.1.7 passes: it brings the shared screens, and is asked for
+  when Tir Admin's release needs them.
 
 - **No repeated test runs to gain confidence** (the maintainer, 2026-12-11, through the Lir Development
   Cluster session). `CONTRIBUTING.md` has the rule. No test here relied on repetition.
@@ -126,9 +163,6 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
 
 ## Open
 
-- A step-up challenge's `max_age` (RFC 9470) is not passed on: `reauthenticate` has no place for it.
-  Left out on purpose: Lugh's planned challenge has none, and the Tir Admin session will say if that
-  changes.
 - Lugh's old copy (`lugh/lugh/ui`, `@lugh/admin-ui`) stays until Ilmarinen's admin, its one user left,
   has moved. Lugh's session then removes it.
 - No service but Lir documents an event stream, and the code of Louhi, Mimir and the others has none
