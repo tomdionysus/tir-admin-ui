@@ -107,3 +107,25 @@ Gate: types clean, 86 of 86 tests in Chromium, those for the three faults seen t
 and in a shadow root. The Tir Admin session then passed it in the console on Chromium, Firefox and
 WebKit, mounted and standalone: Tab, and the focus after Escape. Not proved in Firefox and WebKit: the
 focus after Cancel, the shade and confirming, and the redraw.
+
+## 2026-12-14: 0.1.7, the shared screens and the whole list
+
+Asked for by Tir Admin for the confirmation it lost; it carries everything on `develop` since 0.1.6,
+as planned for this minor.
+
+- The screens every plugin shares: `Overview`, the Dannan screens (`dannanRoutes`, `dannanSections`),
+  `useReading` in its four states, the strict readers and `ApiClient.read`.
+- A section's `scope` may be a list, any one of which will do.
+- From the capability audit: a step-up's `max_age` is carried to `reauthenticate` and the sign-in
+  request; an event on a bearer stream has no limit unless `BearerEvents` is given one.
+- Lists are sorted, filtered and searched by the service across the whole list: `ListQuery`,
+  `listParams`, `DataTable`'s `sortable`, `ordering`, `searching`, `busy` and `pause`, and the query
+  and an `AbortSignal` given to `load`. The find box waits for a pause on an optional `TimerContext`.
+  Members asks for `sort=state,id`, finds by `q` and keeps one state; Peers finds by `q`.
+- A confirmation asked for again before the last one's close was told is shown, not lost (found by
+  Tir Admin): each ask has a `Confirm` of its own.
+
+Gate: types clean (twice, the second with `noUncheckedIndexedAccess`), 165 of 165 tests in Chromium,
+each fix and feature seen to fail first. Tir Admin passed the screens and the fix in the console on
+Chromium, Firefox and WebKit. `LLMS.yaml` read whole against the release and passes the LLMS.yaml
+checker at levels 1 and 2.

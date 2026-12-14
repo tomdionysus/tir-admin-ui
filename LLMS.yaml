@@ -27,7 +27,7 @@ project:
   status: alpha
   repository: https://github.com/tomdionysus/tir-admin-ui
   manifest: https://raw.githubusercontent.com/tomdionysus/tir-admin-ui/HEAD/LLMS.yaml
-  checked_against: "0.1.6"
+  checked_against: "0.1.7"
   license: GPL-3.0-only
   intent:
     goals:
@@ -50,7 +50,7 @@ project:
       It began as a copy of the admin UI of Lugh, the stack's directory, and
       keeps its component, hook and class names.
     environment:
-      - A web browser. The tests run in headless Chromium, and no other browser has been proved.
+      - A web browser. The library's tests run in headless Chromium; the Tir Admin console's tests run its screens in Chromium, Firefox and WebKit.
     assumptions:
       - The consumer takes it from the repository at a tag, and compiles the TypeScript and CSS source with Vite 7 or 8.
       - The page declares the Roboto font, which the library names and does not carry.

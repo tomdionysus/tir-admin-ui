@@ -2,47 +2,26 @@
 
 ## Resume here
 
-0.1.6 is public at https://github.com/tomdionysus/tir-admin-ui: `main`, `develop` and the tags, and the
-same on the forge (compared on 2026-12-13; no branch named HEAD on either).
+0.1.7 is public at https://github.com/tomdionysus/tir-admin-ui and on the forge: `main`, `develop`
+and the tags (2026-12-14, the maintainer's yes given here and the coordinator's). What it carries and
+its gate are in `COMPLETED.md`. Every commit and tag was rewritten to Tom Cully <mail@tomcully.com>
+on 2026-12-14 (Decisions).
 
-Nothing in progress (2026-12-13). LLMS.yaml was brought up to today's changes and passes the
-LLMS.yaml checker at levels 1 and 2 (81efe55); the coordinator was told.
-
-On `develop`, on both remotes: the shared screens (efaa891), the capability fixes (0fdf191, 152
-tests), the whole-list sort, filters and search (df8b721, 156 tests), and search and a state filter
-on the shared screens with rows kept while reading and replaced reads aborted (6e1e9cc, 163 tests),
-and each confirmation with a dialog of its own (e81efbe, 165 tests). Tir Admin has both, green in
-Chromium, Firefox and WebKit, and its lock is on the new 0.1.6 (8000bda).
-Tir Admin has 6e1e9cc: it wires `TimerContext` in its stand-in's root and makes the stand-in honour
-`sort`, `filter[state]` and `q`, red first, and adds the signal to its contract doc. The
-coordinator has "honour max_age and acr_values" on its list for Lugh. Tir Admin's history was
-rewritten again on 2026-12-14 for the authors: its develop is 5cc9d38; ids of it noted before then are stale.
+Nothing in progress. Tir Admin's develop is 5cc9d38 (its history was rewritten on 2026-12-14 too;
+its ids noted before then are stale). The coordinator has "honour max_age and acr_values" on its
+list for Lugh.
 
 Next, in order:
 
-1. Answer Tir Admin as its stand-in takes 6e1e9cc, and anything its users find.
-2. 0.1.7 waits until Tir Admin's own release needs it (the coordinator's ruling, 2026-12-13), with the
-   coordinator's and the maintainer's yes. LLMS.yaml's `checked_against` moves with the tag.
-3. Take "No service does yet" out of `LLMS.yaml` when Lugh's use is public. Waits on Lugh's session.
+1. Answer Tir Admin and anything its users find, red first.
+2. Take "No service does yet" out of `LLMS.yaml` when Lugh's use is public. Waits on Lugh's session.
 
-Planned for 0.1.7, everything there is (no descope proposed):
-
-- The screens every plugin shares: `Overview`, `dannanRoutes`, `dannanSections`, `useReading`, the
-  strict readers and `ApiClient.read`. Built and on `develop` (efaa891).
-- A section's scope as a list of scopes, any one of which will do. On `develop`.
-- From the capability audit (2026-12-13), agreed with the coordinator:
-  - Done (0fdf191): `BearerEvents` takes `longest`, and there is no limit unless given.
-  - Done (0fdf191): a step-up challenge's `max_age` (RFC 9470) is carried through `reauthenticate` to
-    the sign-in request. Lugh's sign-in honouring it is on the coordinator's list for Lugh.
-  - Done (df8b721, and search on the shared screens 6e1e9cc): `DataTable` and `useCursorPages` pass a sort and a filter through to the request, so the service
-    orders and filters the whole list (tir-admin's admin-api.md "Lists", on tir-admin's develop); a change of
-    either starts from the first page. Members then ask for `sort=state,id` rather than sorting the
-    page shown.
+Planned for 0.1.8, everything there is (no descope proposed):
 
 - Whatever Tir Admin's console, Lugh, Ilmarinen, tomcully.com or the cluster dashboard need from the
   library as they move onto it, when they ask. Nothing asked for yet.
 
-Who uses it: the console, whose browser test passes with 0.1.6; Lugh's dashboard, with 0.1.5 on its
+Who uses it: the console, on 0.1.6 until it takes 0.1.7; Lugh's dashboard, with 0.1.5 on its
 `develop`, not public yet. Ilmarinen, tomcully.com and the cluster dashboard plan to move after their
 current releases, each in its own session. Every Tir stack plugin but Macha's is to be built on it
 (the maintainer, 2026-12-13; `../lir-develop-cluster/TODO/2026-12-13-admin-plugins.md`).
