@@ -95,6 +95,12 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
   cores; release cores when a step ends. This library's gate is a short browser run that has needed no
   cores so far; a heavy job here goes to a claimed machine.
 
+- **The cluster's private network** (the maintainer, 2026-12-14, through the coordinator) may carry
+  data between cluster machines: Mac 10.44.100.222, jupiter .169, saturn .170, neptune .202, venus
+  .227 (venus cannot receive on it until its cable is fixed). ssh, scp and rsync there take
+  `-o HostKeyAlias=<the machine's 10.44.1.x address>`; host key checking stays on. Claims are
+  unchanged. This library's gate has needed no cluster so far.
+
 - **No repeated test runs to gain confidence** (the maintainer, 2026-12-11, through the Lir Development
   Cluster session). `CONTRIBUTING.md` has the rule. No test here relied on repetition.
 
