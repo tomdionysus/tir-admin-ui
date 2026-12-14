@@ -12,11 +12,11 @@ On `develop`, on both remotes: the shared screens (efaa891), the capability fixe
 tests), the whole-list sort, filters and search (df8b721, 156 tests), and search and a state filter
 on the shared screens with rows kept while reading and replaced reads aborted (6e1e9cc, 163 tests),
 and each confirmation with a dialog of its own (e81efbe, 165 tests). Tir Admin has both, green in
-Chromium, Firefox and WebKit (its feature/shared-screens at ed02c48).
+Chromium, Firefox and WebKit, and its lock is on the new 0.1.6 (8000bda).
 Tir Admin has 6e1e9cc: it wires `TimerContext` in its stand-in's root and makes the stand-in honour
 `sort`, `filter[state]` and `q`, red first, and adds the signal to its contract doc. The
 coordinator has "honour max_age and acr_values" on its list for Lugh. Tir Admin's history was
-rewritten on 2026-12-13: its develop is 65df4fc and its `feature/shared-screens` 1fedc9c.
+rewritten again on 2026-12-14 for the authors: its develop is 9b2d3a4; ids of it noted before then are stale.
 
 Next, in order:
 
@@ -35,7 +35,7 @@ Planned for 0.1.7, everything there is (no descope proposed):
   - Done (0fdf191): a step-up challenge's `max_age` (RFC 9470) is carried through `reauthenticate` to
     the sign-in request. Lugh's sign-in honouring it is on the coordinator's list for Lugh.
   - Done (df8b721, and search on the shared screens 6e1e9cc): `DataTable` and `useCursorPages` pass a sort and a filter through to the request, so the service
-    orders and filters the whole list (tir-admin's admin-api.md "Lists", in tir-admin develop at 65df4fc); a change of
+    orders and filters the whole list (tir-admin's admin-api.md "Lists", on tir-admin's develop); a change of
     either starts from the first page. Members then ask for `sort=state,id` rather than sorting the
     page shown.
 
@@ -194,7 +194,7 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
   focus at each key (Tir Admin, under the capability principle).
 - 2026-12-13: each `useConfirm` ask has its own `Confirm`, by a key. Reason: Escape shuts the dialog
   at once but its close event comes in a later task; an ask between them met a dialog opened once
-  already, and the late close cancelled it (found by Tir Admin, its e2e test tir-admin 4a7e209).
+  already, and the late close cancelled it (found by Tir Admin, its e2e test tir-admin 229fcb6).
 - 2026-12-14: every commit and tag rewritten to Tom Cully <mail@tomcully.com>, author, committer and
   tagger (the maintainer, through the coordinator and in this session; the coordinator's yes for the
   tags). Ids before then are no longer valid: the old history is in `build/before-author-fix.bundle`
