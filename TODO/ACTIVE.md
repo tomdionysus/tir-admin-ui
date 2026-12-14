@@ -6,21 +6,21 @@
 same on the forge (compared on 2026-12-13; no branch named HEAD on either).
 
 Nothing in progress (2026-12-13). LLMS.yaml was brought up to today's changes and passes the
-LLMS.yaml checker at levels 1 and 2 (103ee3f); the coordinator was told.
+LLMS.yaml checker at levels 1 and 2 (81efe55); the coordinator was told.
 
-On `develop`, on both remotes: the shared screens (b6a70db), the capability fixes (ac0babe, 152
-tests), the whole-list sort, filters and search (aa2e907, 156 tests), and search and a state filter
-on the shared screens with rows kept while reading and replaced reads aborted (9710dd7, 163 tests),
-and each confirmation with a dialog of its own (1ef5c71, 165 tests). Tir Admin has both, green in
+On `develop`, on both remotes: the shared screens (efaa891), the capability fixes (0fdf191, 152
+tests), the whole-list sort, filters and search (df8b721, 156 tests), and search and a state filter
+on the shared screens with rows kept while reading and replaced reads aborted (6e1e9cc, 163 tests),
+and each confirmation with a dialog of its own (e81efbe, 165 tests). Tir Admin has both, green in
 Chromium, Firefox and WebKit (its feature/shared-screens at ed02c48).
-Tir Admin has 9710dd7: it wires `TimerContext` in its stand-in's root and makes the stand-in honour
+Tir Admin has 6e1e9cc: it wires `TimerContext` in its stand-in's root and makes the stand-in honour
 `sort`, `filter[state]` and `q`, red first, and adds the signal to its contract doc. The
 coordinator has "honour max_age and acr_values" on its list for Lugh. Tir Admin's history was
 rewritten on 2026-12-13: its develop is 65df4fc and its `feature/shared-screens` 1fedc9c.
 
 Next, in order:
 
-1. Answer Tir Admin as its stand-in takes 9710dd7, and anything its users find.
+1. Answer Tir Admin as its stand-in takes 6e1e9cc, and anything its users find.
 2. 0.1.7 waits until Tir Admin's own release needs it (the coordinator's ruling, 2026-12-13), with the
    coordinator's and the maintainer's yes. LLMS.yaml's `checked_against` moves with the tag.
 3. Take "No service does yet" out of `LLMS.yaml` when Lugh's use is public. Waits on Lugh's session.
@@ -28,13 +28,13 @@ Next, in order:
 Planned for 0.1.7, everything there is (no descope proposed):
 
 - The screens every plugin shares: `Overview`, `dannanRoutes`, `dannanSections`, `useReading`, the
-  strict readers and `ApiClient.read`. Built and on `develop` (b6a70db).
+  strict readers and `ApiClient.read`. Built and on `develop` (efaa891).
 - A section's scope as a list of scopes, any one of which will do. On `develop`.
 - From the capability audit (2026-12-13), agreed with the coordinator:
-  - Done (ac0babe): `BearerEvents` takes `longest`, and there is no limit unless given.
-  - Done (ac0babe): a step-up challenge's `max_age` (RFC 9470) is carried through `reauthenticate` to
+  - Done (0fdf191): `BearerEvents` takes `longest`, and there is no limit unless given.
+  - Done (0fdf191): a step-up challenge's `max_age` (RFC 9470) is carried through `reauthenticate` to
     the sign-in request. Lugh's sign-in honouring it is on the coordinator's list for Lugh.
-  - Done (aa2e907, and search on the shared screens 9710dd7): `DataTable` and `useCursorPages` pass a sort and a filter through to the request, so the service
+  - Done (df8b721, and search on the shared screens 6e1e9cc): `DataTable` and `useCursorPages` pass a sort and a filter through to the request, so the service
     orders and filters the whole list (tir-admin's admin-api.md "Lists", in tir-admin develop at 65df4fc); a change of
     either starts from the first page. Members then ask for `sort=state,id` rather than sorting the
     page shown.
@@ -195,6 +195,11 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
 - 2026-12-13: each `useConfirm` ask has its own `Confirm`, by a key. Reason: Escape shuts the dialog
   at once but its close event comes in a later task; an ask between them met a dialog opened once
   already, and the late close cancelled it (found by Tir Admin, its e2e test tir-admin 4a7e209).
+- 2026-12-14: every commit and tag rewritten to Tom Cully <mail@tomcully.com>, author, committer and
+  tagger (the maintainer, through the coordinator and in this session; the coordinator's yes for the
+  tags). Ids before then are no longer valid: the old history is in `build/before-author-fix.bundle`
+  and the map in `build/author-fix-commit-map.txt`; the ids in this plan were moved. Trees identical
+  ref by ref; the repo's `user.email` is set so it holds.
 - 2026-12-13: a code edit is made with the Edit tool, not a script (the maintainer's hook); this
   session slipped, and keeps to it from here.
 
