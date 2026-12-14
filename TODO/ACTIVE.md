@@ -16,7 +16,7 @@ Chromium, Firefox and WebKit, and its lock is on the new 0.1.6 (8000bda).
 Tir Admin has 6e1e9cc: it wires `TimerContext` in its stand-in's root and makes the stand-in honour
 `sort`, `filter[state]` and `q`, red first, and adds the signal to its contract doc. The
 coordinator has "honour max_age and acr_values" on its list for Lugh. Tir Admin's history was
-rewritten again on 2026-12-14 for the authors: its develop is 9b2d3a4; ids of it noted before then are stale.
+rewritten again on 2026-12-14 for the authors: its develop is 5cc9d38; ids of it noted before then are stale.
 
 Next, in order:
 
