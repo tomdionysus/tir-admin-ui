@@ -7,12 +7,12 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { assumesRoot, HEADER, headerMissing, reachesOutside, RUNTIME, runtimeMissing } from "./sourceRules.ts";
+import { assumesRoot, HEADER, headerMissing, reachesOutside, routingFaults, RUNTIME, runtimeMissing } from "./sourceRules.ts";
 
 const root = new URL("../", import.meta.url);
 const files = ["src", "scripts"]
 	.flatMap(top => readdirSync(new URL(top, root), { recursive: true, encoding: "utf8" }).map(name => `${top}/${name}`))
-	.filter(path => /\.(?:ts|tsx|css)$/.test(path))
+	.filter(path => /\.(?:ts|tsx|css|html)$/.test(path))
 	.concat("vitest.config.ts")
 	.map(path => ({ path, text: readFileSync(new URL(path, root), "utf8") }));
 
@@ -36,9 +36,48 @@ describe("the source", () => {
 		expect(held.map(({ path, text }) => ({ path, reaches: reachesOutside(text) })).filter(each => each.reaches.length > 0)).toEqual([]);
 	});
 
-	it("assumes nowhere that it is at the root of the host", () => {
+	it("assumes nowhere that it is at the root of the host, its pages included", () => {
 		const shipped = files.filter(({ path }) => path.startsWith("src/") && !/\.test\.tsx?$/.test(path));
 		expect(shipped.filter(({ text }) => assumesRoot(text)).map(({ path }) => path)).toEqual([]);
+	});
+
+	it("routes by real paths, on the base it is given", () => {
+		const shipped = files.filter(({ path }) => path.startsWith("src/") && !/\.test\.tsx?$/.test(path));
+		expect(shipped.map(({ path, text }) => ({ path, faults: routingFaults(text) })).filter(each => each.faults.length > 0)).toEqual([]);
+	});
+});
+
+describe("the routing rule (the maintainer, 2026-12-25: real paths, the base injected)", () => {
+	it.each([
+		["a hash router", "<HashRouter><App /></HashRouter>"],
+		["a hash router", "const router = createHashRouter(routes);"],
+		["a query route", 'const screen = params.searchParams.get("route");'],
+		["a query route", 'const page = new URLSearchParams(search).get("page");'],
+		["a query route", 'navigate("?route=users");'],
+		["a hash route", 'navigate("#/users/42");'],
+		["a hash route", '<a href="#/users">'],
+		["a fixed base", '<BrowserRouter basename="/admin">'],
+		["a fixed base", 'createBrowserRouter(routes, { basename: "/lir" });'],
+		["a router not on host.basePath", "createBrowserRouter(routes);"],
+		["a router not on host.basePath", "<BrowserRouter><App /></BrowserRouter>"],
+		["a router not on host.basePath", "createBrowserRouter(routes, { basename: base });"],
+	])("catches %s in %s", (what, line) => {
+		expect(routingFaults(line)).toContain(what);
+	});
+
+	it.each([
+		"createBrowserRouter(routes, { basename: host.basePath });",
+		"<BrowserRouter basename={host.basePath}>",
+		"const router = createMemoryRouter(routes);",
+		'<a href="#section-2">In page</a>',
+		'const filter = searchParams.get("q");',
+	])("leaves %s alone", line => {
+		expect(routingFaults(line)).toEqual([]);
+	});
+
+	it("catches a root-relative address in a page too", () => {
+		expect(assumesRoot('<script type="module" src="/assets/shell.js"></script>')).toBe(true);
+		expect(assumesRoot('<link rel="stylesheet" href="/assets/admin.css">')).toBe(true);
 	});
 });
 
