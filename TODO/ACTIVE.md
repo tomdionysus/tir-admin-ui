@@ -55,8 +55,8 @@ Builds and tests go on a claimed Pi, not the Mac.
      holds it after a short wait) dropping its tokens unrevoked and signing on afresh; a mark around
      each refresh, a page that finds it not using that refresh token; sign-out revoking at Lugh and
      clearing. Red at 2f8991d; `src/host/session.ts` (`TabSession`) and the `Clock` and `Locks`
-     ports written green, untested. Next in it: the real adapters (`navigator.locks.request` with
-     `AbortSignal.timeout(wait)`, the clock) and fakes beside the others.
+     ports written green (58df121), untested; the real `browserClock` and `browserLocks`, with a
+     test of the locks (fde08d2); `LughIssuer`, red at ba380ce, green at 6271053.
   2. The shell's base port (reads the meta and `location.pathname`, refuses with one fixed line),
      the `signed-on` screen, and the host whole (item 3), with Tir Admin's answers of 2026-12-25:
      - Dannan: POST `<apiBase>/session` {username, password} gives {token, token_type, expires_unix_ms,
