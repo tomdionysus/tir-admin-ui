@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { afterSignOn, checkRouting, hardLink, inAppLink, refresh, RoutingError, trailingSlash, unknownScreen, type RoutedPage, type RoutingCase } from "./routing";
+import { afterSignOn, checkRouting, forgedSignOn, hardLink, inAppLink, refresh, RoutingError, trailingSlash, unknownScreen, type RoutedPage, type RoutingCase } from "./routing";
 
 type Faults = {
 	deepBlank?: boolean;
@@ -19,6 +19,8 @@ type Faults = {
 	linkDropsBase?: boolean;
 	unknownBlank?: boolean;
 	signOnToBase?: boolean;
+	forgedExchanged?: boolean;
+	forgedStays?: boolean;
 };
 
 const SCREENS = ["", "topics", "topics/a.b", "zones/example.com.", "zones/0%2F25.2.0.192.in-addr.arpa."];
@@ -28,6 +30,7 @@ const SCREENS = ["", "topics", "topics/a.b", "zones/example.com.", "zones/0%2F25
 class FakePage implements RoutedPage {
 	address = "about:blank";
 	signedOn = true;
+	tokenRequests = 0;
 	private readonly _faults: Faults;
 	private readonly _base: string;
 
@@ -36,8 +39,13 @@ class FakePage implements RoutedPage {
 		this._faults = faults;
 	}
 
+	// The shell's return from Lugh: with a state it never made, it exchanges nothing and goes to the
+	// base.
 	async goto(url: string) {
 		this.address = url;
+		if (!url.startsWith(`${this._base}signed-on?`)) return;
+		if (this._faults.forgedExchanged) this.tokenRequests += 1;
+		if (!this._faults.forgedStays) this.address = this._base;
 	}
 
 	async reload() {
@@ -86,10 +94,13 @@ const routes: RoutingCase<FakePage> = {
 	notFound: async page => {
 		if (page.drawn() !== "not found") throw new Error(`drawn: "${page.drawn()}"`);
 	},
-	signOut: async page => {
-		page.signedOn = false;
+	session: {
+		signOut: async page => {
+			page.signedOn = false;
+		},
+		signOn: async page => page.signOn(),
+		tokenRequests: page => page.tokenRequests,
 	},
-	signOn: async page => page.signOn(),
 };
 
 describe("the routing checks every admin runs", () => {
@@ -107,6 +118,8 @@ describe("the routing checks every admin runs", () => {
 		["a link that leaves the base", { linkDropsBase: true }, inAppLink],
 		["an unknown screen that draws nothing", { unknownBlank: true }, unknownScreen],
 		["a sign-on that forgets where the person was going", { signOnToBase: true }, afterSignOn],
+		["a return from Lugh with a made-up state that asks for a token", { forgedExchanged: true }, forgedSignOn],
+		["a return from Lugh with a made-up state that stays where it was", { forgedStays: true }, forgedSignOn],
 	])("fail %s", async (_, faults, check) => {
 		await expect(check(new FakePage(BASE, faults), routes)).rejects.toThrow(RoutingError);
 	});
@@ -115,6 +128,12 @@ describe("the routing checks every admin runs", () => {
 		await expect(checkRouting(new FakePage(BASE), { ...routes, deep: ["zones/example.com.", "zones/0%2F25"] })).rejects.toThrow(/dotted/);
 		await expect(checkRouting(new FakePage(BASE), { ...routes, deep: ["topics/a.b", "zones/0%2F25"] })).rejects.toThrow(/trailing dot/);
 		await expect(checkRouting(new FakePage(BASE), { ...routes, deep: ["topics/a.b", "zones/example.com."] })).rejects.toThrow(/%2F/);
+	});
+
+	it("run without the sign-on checks for an app that says, in so many words, it has no sign-on", async () => {
+		const page = new FakePage(BASE, { signOnToBase: true, forgedExchanged: true });
+		await checkRouting(page, { ...routes, session: "none" });
+		expect(page.tokenRequests).toBe(0);
 	});
 
 	it("refuse to run at the root, where a fixed path would pass unseen", async () => {
