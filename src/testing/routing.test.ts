@@ -7,12 +7,14 @@
 
 import { describe, expect, it } from "vitest";
 
+import { segmentOf } from "../lib/paths";
 import { afterSignOn, checkRouting, forgedSignOn, hardLink, inAppLink, refresh, RoutingError, trailingSlash, unknownScreen, type RoutedPage, type RoutingCase } from "./routing";
 
 type Faults = {
 	deepBlank?: boolean;
 	dottedBlank?: boolean;
 	trailingDotBlank?: boolean;
+	speltUnread?: boolean;
 	encodedSlashSplit?: boolean;
 	reloadToBase?: boolean;
 	trailingSlashBlank?: boolean;
@@ -23,7 +25,7 @@ type Faults = {
 	forgedStays?: boolean;
 };
 
-const SCREENS = ["", "topics", "topics/a.b", "zones/example.com.", "zones/0%2F25.2.0.192.in-addr.arpa."];
+const SCREENS = ["", "topics", "topics/a.b", "zones/example.com.", "zones/0%2F25.2.0.192.in-addr.arpa.", "zones/~."];
 
 // A browser page over a pretend admin served under `base`: it draws the screen its path names, asks
 // for a sign-on while signed out, and each way it can be wrong is a switch.
@@ -71,6 +73,14 @@ class FakePage implements RoutedPage {
 		return screen;
 	}
 
+	// The names the drawn screen shows: each segment decoded, then read back, unless the plugin
+	// forgets the reading half.
+	names(): string[] {
+		const screen = this.drawn();
+		if (screen === "") return [];
+		return screen.split("/").map(segment => (this._faults.speltUnread ? decodeURIComponent(segment) : segmentOf(decodeURIComponent(segment))));
+	}
+
 	async click() {
 		this.address = this._faults.linkDropsBase ? new URL("/topics", this._base).href : `${this._base}topics`;
 	}
@@ -85,9 +95,10 @@ const BASE = "http://127.0.0.1:4173/svc/admin/";
 
 const routes: RoutingCase<FakePage> = {
 	base: BASE,
-	deep: ["topics/a.b", "zones/example.com.", "zones/0%2F25.2.0.192.in-addr.arpa."],
-	shows: async (page, screen) => {
+	deep: ["topics/a.b", "zones/example.com.", "zones/0%2F25.2.0.192.in-addr.arpa.", "zones/~."],
+	shows: async (page, screen, names) => {
 		if (page.drawn() !== screen) throw new Error(`drawn: "${page.drawn()}"`);
+		if (JSON.stringify(page.names()) !== JSON.stringify(names)) throw new Error(`named: ${JSON.stringify(page.names())}`);
 	},
 	follow: async page => page.click(),
 	followed: "topics",
@@ -113,6 +124,7 @@ describe("the routing checks every admin runs", () => {
 		["a dotted name taken for a file", { dottedBlank: true }, hardLink],
 		["a trailing dot dropped", { trailingDotBlank: true }, hardLink],
 		["an encoded slash taken for a separator", { encodedSlashSplit: true }, hardLink],
+		["a spelt name shown as spelt, its reading half forgotten", { speltUnread: true }, hardLink],
 		["a refresh that loses the screen", { reloadToBase: true }, refresh],
 		["a trailing slash that loses the screen", { trailingSlashBlank: true }, trailingSlash],
 		["a link that leaves the base", { linkDropsBase: true }, inAppLink],
@@ -124,10 +136,18 @@ describe("the routing checks every admin runs", () => {
 		await expect(check(new FakePage(BASE, faults), routes)).rejects.toThrow(RoutingError);
 	});
 
-	it("refuse a case without a dotted name, a trailing dot and an encoded slash, which a careless fallback would pass", async () => {
-		await expect(checkRouting(new FakePage(BASE), { ...routes, deep: ["zones/example.com.", "zones/0%2F25"] })).rejects.toThrow(/dotted/);
-		await expect(checkRouting(new FakePage(BASE), { ...routes, deep: ["topics/a.b", "zones/0%2F25"] })).rejects.toThrow(/trailing dot/);
-		await expect(checkRouting(new FakePage(BASE), { ...routes, deep: ["topics/a.b", "zones/example.com."] })).rejects.toThrow(/%2F/);
+	it("refuse a case without a dotted name, a trailing dot, an encoded slash and a spelt name, which a careless fallback or reader would pass", async () => {
+		await expect(checkRouting(new FakePage(BASE), { ...routes, deep: ["zones/example.com.", "zones/0%2F25", "zones/~."] })).rejects.toThrow(/dotted/);
+		await expect(checkRouting(new FakePage(BASE), { ...routes, deep: ["topics/a.b", "zones/0%2F25", "zones/~."] })).rejects.toThrow(/trailing dot/);
+		await expect(checkRouting(new FakePage(BASE), { ...routes, deep: ["topics/a.b", "zones/example.com.", "zones/~."] })).rejects.toThrow(/%2F/);
+		await expect(checkRouting(new FakePage(BASE), { ...routes, deep: ["topics/a.b", "zones/example.com.", "zones/0%2F25", "users/~bob"] })).rejects.toThrow(/spelt/);
+	});
+
+	it("hand the project each screen's names, decoded and read back", async () => {
+		const seen: string[][] = [];
+		await hardLink(new FakePage(BASE), { ...routes, shows: async (_page, _screen, names) => void seen.push(names) });
+		expect(seen).toContainEqual(["zones", "."]);
+		expect(seen).toContainEqual(["zones", "0/25.2.0.192.in-addr.arpa."]);
 	});
 
 	it("run without the sign-on checks for an app that says, in so many words, it has no sign-on", async () => {
