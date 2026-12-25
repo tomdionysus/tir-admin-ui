@@ -19,6 +19,7 @@ export const HEADER = `//
 `;
 
 export function headerMissing(path: string, text: string): boolean {
+	if (path.endsWith(".html")) return !/^<!doctype html>\n<!--\n/i.test(text) || !text.includes(`<!--\n${HEADER}-->\n`);
 	if (!path.endsWith(".css")) return !text.startsWith(HEADER);
 	const body = HEADER.trimEnd()
 		.split("\n")
@@ -66,9 +67,36 @@ const ROOTED = [
 	new RegExp(`\\blocation\\.(?:assign|replace)\\s*\\(\\s*${Q}`),
 ];
 
+const uncommented = (text: string) =>
+	text
+		.replace(/\/\*[\s\S]*?\*\//g, "")
+		.replace(/<!--[\s\S]*?-->/g, "")
+		.replace(/^\s*\/\/.*$/gm, "");
+
 export function assumesRoot(text: string): boolean {
-	const code = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+	const code = uncommented(text);
 	return ROOTED.some(pattern => pattern.test(code));
+}
+
+// Routing (the maintainer, 2026-12-25): "Proper grown up RESTful paths, no amateur-hour hash or query
+// routing, real paths, path base injection". A screen is a real path, never a fragment or a query
+// value, and a browser router stands on the base the shell hands over, `host.basePath`, never on a
+// fixed one. A fragment for a place in the page ("#section-2") and a query for a filter are not
+// routes. A memory router, as tests use, has no address and is left alone.
+const ROUTING: [string, RegExp][] = [
+	["a hash router", /\b(?:HashRouter|createHashRouter)\b/],
+	["a query route", /\.get\(\s*["'`](?:route|page|screen|view|path)["'`]\s*\)|["'`]\?(?:route|page|screen|view|path)=/],
+	["a hash route", /["'`]#\//],
+	["a fixed base", /\bbasename\s*[:=]\s*\{?\s*["'`]/],
+];
+const BROWSER_ROUTER = /\b(?:createBrowserRouter|BrowserRouter)\b/;
+const ON_BASE_PATH = /\bbasename\s*[:=]\s*\{?\s*[\w.]*\bbasePath\b/;
+
+export function routingFaults(text: string): string[] {
+	const code = uncommented(text);
+	const faults = ROUTING.filter(([, pattern]) => pattern.test(code)).map(([what]) => what);
+	if (BROWSER_ROUTER.test(code) && !ON_BASE_PATH.test(code)) faults.push("a router not on host.basePath");
+	return faults;
 }
 
 // What is wrong with a file that is neither an adapter nor a test.

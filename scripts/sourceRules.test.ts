@@ -141,6 +141,8 @@ describe("the rules", () => {
 	it("miss no file without its header", () => {
 		expect(headerMissing("a.ts", "export {};")).toBe(true);
 		expect(headerMissing("a.ts", `${HEADER}\nexport {};`)).toBe(false);
+		expect(headerMissing("a.html", "<!doctype html>\n<html></html>")).toBe(true);
+		expect(headerMissing("a.html", `<!doctype html>\n<!--\n${HEADER}-->\n<html></html>`)).toBe(false);
 	});
 
 	it("miss no JSX without its runtime", () => {
