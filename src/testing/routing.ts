@@ -29,7 +29,8 @@ export type RoutingCase<P extends RoutedPage> = {
 	base: string;
 	// Screens under the base, as sent: one dotted name, one trailing dot, one encoded slash at least.
 	deep: string[];
-	// Resolves once `screen` (one of `deep`, or `followed`) is drawn; rejects if it is not.
+	// Resolves once `screen` (one of `deep`, `followed`, or "" for the base's own screen) is drawn;
+	// rejects if it is not.
 	shows(page: P, screen: string): Promise<void>;
 	// From the base's own screen, follows a link inside the admin.
 	follow(page: P): Promise<void>;
@@ -37,9 +38,17 @@ export type RoutingCase<P extends RoutedPage> = {
 	followed: string;
 	// Resolves once the plugin's not-found screen is drawn; rejects if it is not.
 	notFound(page: P): Promise<void>;
+	// The sign-on, or "none", said in so many words, for an app with none (a user app may have none;
+	// an admin always has one).
+	session: Session<P> | "none";
+};
+
+export type Session<P extends RoutedPage> = {
 	// Ends the sign-on, and signs on from the sign-on screen.
 	signOut(page: P): Promise<void>;
 	signOn(page: P): Promise<void>;
+	// How many token requests the page has made so far.
+	tokenRequests(page: P): number;
 };
 
 function valid<P extends RoutedPage>(routes: RoutingCase<P>): void {
@@ -120,17 +129,37 @@ export async function unknownScreen<P extends RoutedPage>(page: P, routes: Routi
 // A hard link opened signed out ends on its screen after the sign-on, at the address as it was sent.
 export async function afterSignOn<P extends RoutedPage>(page: P, routes: RoutingCase<P>): Promise<void> {
 	valid(routes);
+	const session = signs(routes, "a sign-on from a hard link");
 	for (const screen of routes.deep) {
-		await routes.signOut(page);
+		await session.signOut(page);
 		await page.goto(routes.base + screen);
-		await routes.signOn(page);
+		await session.signOn(page);
 		at(page, routes.base + screen, `a sign-on from "${screen}"`);
 		await drawn(page, routes, screen, "a sign-on");
 	}
 }
 
-// Every check, in turn.
+// A return to `signed-on` with a code and state the shell never made asks for no token and ends at
+// the base, drawing nothing from the query.
+export async function forgedSignOn<P extends RoutedPage>(page: P, routes: RoutingCase<P>): Promise<void> {
+	valid(routes);
+	const session = signs(routes, "a made-up return from Lugh");
+	const before = session.tokenRequests(page);
+	await page.goto(`${routes.base}signed-on?code=made-up&state=made-up`);
+	await drawn(page, routes, "", "a made-up return from Lugh");
+	at(page, routes.base, "a made-up return from Lugh");
+	if (session.tokenRequests(page) !== before) throw new RoutingError("a made-up return from Lugh asked for a token");
+}
+
+function signs<P extends RoutedPage>(routes: RoutingCase<P>, check: string): Session<P> {
+	if (routes.session === "none") throw new RoutingError(`${check} needs a sign-on, and the case says there is none`);
+	return routes.session;
+}
+
+// Every check, in turn; the sign-on checks only where there is a sign-on.
 export async function checkRouting<P extends RoutedPage>(page: P, routes: RoutingCase<P>): Promise<void> {
 	valid(routes);
-	for (const check of [hardLink, refresh, trailingSlash, inAppLink, unknownScreen, afterSignOn]) await check(page, routes);
+	const checks = [hardLink, refresh, trailingSlash, inAppLink, unknownScreen];
+	if (routes.session !== "none") checks.push(afterSignOn, forgedSignOn);
+	for (const check of checks) await check(page, routes);
 }

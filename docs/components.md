@@ -137,7 +137,12 @@ exported alone too:
   and with a slash added;
 - `inAppLink` follows a link within the admin and expects to stay under the base;
 - `unknownScreen` expects the plugin's not-found screen, never a blank page;
-- `afterSignOn` opens a deep screen signed out and expects the sign-on to come back to it.
+- `afterSignOn` opens a deep screen signed out and expects the sign-on to come back to it;
+- `forgedSignOn` opens `signed-on` with a made-up code and state, and expects no token request and
+  the base's own screen at the base.
+
+The checks hold for a user app as much as for an admin. An app with no sign-on says so with
+`session: "none"`, and the two sign-on checks are left out; an admin always has one.
 
 `page` is anything with `goto`, `reload` and `url`; Playwright's `Page` fits. `routes` gives the
 base, the deep screens (at least one dotted name, one trailing dot and one `%2F`, or the checks
@@ -152,8 +157,11 @@ await checkRouting(page, {
 	follow: page => page.getByRole("link", { name: "Zones" }).click(),
 	followed: "zones",
 	notFound: page => page.getByRole("heading", { name: "Not found" }).waitFor(),
-	signOut: page => page.evaluate(() => sessionStorage.clear()),
-	signOn: page => signOnAsAdmin(page),
+	session: {
+		signOut: page => page.evaluate(() => sessionStorage.clear()),
+		signOn: page => signOnAsAdmin(page),
+		tokenRequests: () => tokenRequests, // counted by the test's page.on("request")
+	},
 });
 ```
 
@@ -164,6 +172,15 @@ await checkRouting(page, {
 - `besideModule(name, import.meta.url)`: a module's own files, never from a fixed path. It refuses
   an address that leaves its origin (`AddressError`). The router's basename is `host.basePath`, and
   requests are built on `host.apiBase`.
+- `pathFrom(...segments)`: a screen's or a request's path, each segment encoded on its own, so
+  `pathFrom("zones", "0/25.2.0.192.in-addr.arpa.")` is `/zones/0%2F25.2.0.192.in-addr.arpa.`. It
+  throws `PathError` for a segment that is empty, `.` or `..`, which no address can hold; `...` is
+  an ordinary name. Give it to the router or the API client, never join strings.
+- `readBase(meta, location.pathname)`: the base the server wrote into `<meta name="tir-admin-base">`,
+  checked: missing, left as `%TIR_ADMIN_BASE%`, malformed, holding a dot segment, or not where the
+  page was opened, it throws `BaseError`. `basePathOf(base)` is the base as `host.basePath` takes
+  it, with no trailing slash and empty at `/`. Neither needs the admin shell, so a user app uses
+  them as they are.
 - `readScopes(service)`: a service's read and admin scopes, for a section's `scope`.
 - `ApiClient.read(path, signal)`: a GET of any path, answering the parsed body, for a screen that
   cannot assume the service's own subclass. An aborted `signal` ends the request (a subclass's `send`
