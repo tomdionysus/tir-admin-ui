@@ -10,14 +10,22 @@
 // The design is `tir-admin/build/designs/admin-base.md`, accepted by the coordinator. Nothing here
 // knows the admin shell, so a user app that is not hosted in it uses the same helpers.
 
-export class PathError extends Error {}
 export class BaseError extends Error {}
 
 // A segment the URL standard would treat as "." or "..", even when escaped, cannot stand in an
-// address; an empty one would merge with its neighbour. "..." is an ordinary name.
+// address, and an empty one would merge with its neighbour. Such a name (the DNS root zone, say) is
+// spelt with one "~" in front, and so is every name of the same shape with "~"s before it, so no two
+// names share an address: "" is "~", "." is "~.", "~" is "~~" (G in the design, accepted by the
+// coordinator). Every other name, "~bob" and "..." included, is left as it is. Spell, then encode.
+const SPELT = /^~*\.{0,2}$/;
 function segment(value: string): string {
-	if (value === "" || value === "." || value === "..") throw new PathError(`"${value}" cannot be a segment of a path`);
-	return encodeURIComponent(value);
+	return encodeURIComponent(SPELT.test(value) ? `~${value}` : value);
+}
+
+// The reading half: a segment as the router or the server decoded it, back to its name. One "~"
+// comes off a spelt name and nothing else. Decode, then read, so "%7E" is "~".
+export function segmentOf(decoded: string): string {
+	return /^~+\.{0,2}$/.test(decoded) ? decoded.slice(1) : decoded;
 }
 
 // A path for the router or the API client, from its segments, each encoded on its own so a value

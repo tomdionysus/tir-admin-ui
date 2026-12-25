@@ -173,9 +173,13 @@ await checkRouting(page, {
   an address that leaves its origin (`AddressError`). The router's basename is `host.basePath`, and
   requests are built on `host.apiBase`.
 - `pathFrom(...segments)`: a screen's or a request's path, each segment encoded on its own, so
-  `pathFrom("zones", "0/25.2.0.192.in-addr.arpa.")` is `/zones/0%2F25.2.0.192.in-addr.arpa.`. It
-  throws `PathError` for a segment that is empty, `.` or `..`, which no address can hold; `...` is
-  an ordinary name. Give it to the router or the API client, never join strings.
+  `pathFrom("zones", "0/25.2.0.192.in-addr.arpa.")` is `/zones/0%2F25.2.0.192.in-addr.arpa.`. A
+  name no address can hold (empty, `.` or `..`) is spelt with one `~` in front, and so is any such
+  name with `~`s already before it: `""` is `~`, `.` is `~.`, `~` is `~~`. Every other name, `~bob`
+  and `...` included, is left alone. Give it to the router or the API client, never join strings.
+- `segmentOf(decoded)`: the reading half, for a route parameter as the router decoded it
+  (`segmentOf(useParams().zone!)`): one `~` comes off a spelt name and nothing else. A server reads
+  its path parameters the same way.
 - `readBase(meta, location.pathname)`: the base the server wrote into `<meta name="tir-admin-base">`,
   checked: missing, left as `%TIR_ADMIN_BASE%`, malformed, holding a dot segment, or not where the
   page was opened, it throws `BaseError`. `basePathOf(base)` is the base as `host.basePath` takes
