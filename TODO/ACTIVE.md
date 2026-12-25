@@ -39,8 +39,9 @@ Builds and tests go on a claimed Pi, not the Mac.
     set, FormDialog, Heading, the blocks, the second level, the frame).
   - `docs/components.md` and the Roboto part of `docs/using.md` are updated.
 - Next, in order:
-  1. Run the gate on the Pi when the wait wakes (`npm ci`, then `nice -n 19 npm run check` with 2
-     workers). Fix what fails, then release the claim.
+  1. Run the gate on the Pi when the wait wakes: `npm ci`; the source rules test at 250662b, shown
+     red (the coordinator asked for it); then `nice -n 19 npm run check` at the branch's head with 2
+     workers. Fix what fails, then release the claim.
   2. Tell Tir Admin and the coordinator that items 1 and 4 are green, with the commit.
   3. Then the shared host (item 3).
 - **Paths (the maintainer, 2026-12-25, replacing his earlier answer): "No, drop path. Just domain.
@@ -52,7 +53,9 @@ Builds and tests go on a claimed Pi, not the Mac.
     (a manifest's relative entries against the service's base, with the older "/x" form still
     taken). Every address stays on its origin, so `//evil.example/x` and the like are refused.
   - `scripts/sourceRules.ts`'s `assumesRoot`: a link, a source, a form's action or a CSS `url()`
-    starting "/" fails the check in the shipped source. A router's `to` and a request's path are not
+    starting "/" fails the check in the shipped source, and so does one handed to fetch, XMLHttpRequest's
+    open, import(), EventSource, WebSocket, a URL with no base, or the location (the coordinator's
+    addition: calls are where it slips in). A router's `to` and a request's path are not
     caught, because each sits under its own base.
   - The one exception (the coordinator, 2026-12-25): index.html names its entry from its mount,
     once, from Vite's `base` (default "/"), because on a deep reload with history routes a relative
