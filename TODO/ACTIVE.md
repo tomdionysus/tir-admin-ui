@@ -38,34 +38,59 @@ Builds and tests go on a claimed Pi, not the Mac.
   - Tests for all of it in `src/components/oneLook.test.tsx` (theme by computed style, the light
     set, FormDialog, Heading, the blocks, the second level, the frame).
   - `docs/components.md` and the Roboto part of `docs/using.md` are updated.
+  - Routing (below): `scripts/sourceRules.ts`'s `assumesRoot` and `routingFaults`, and the shared
+    harness `src/testing/routing.ts` (exported as `tir-admin-ui/testing/routing`), each red first.
 - Next, in order:
-  1. Run the gate on the Pi when the wait wakes: `npm ci`; the source rules test at 250662b, shown
-     red (the coordinator asked for it); then `nice -n 19 npm run check` at the branch's head with 2
-     workers. Fix what fails, then release the claim.
+  1. Run the gate on the Pi when the wait wakes: `npm ci`; the source rules test at 250662b and at
+     0ee70e5, and the routing test at e572e4b, each shown red (the coordinator wants the counts);
+     then `nice -n 19 npm run check` at the branch's head with 2 workers. Fix what fails, then release
+     the claim. Send the coordinator the counts.
   2. Tell Tir Admin and the coordinator that items 1 and 4 are green, with the commit.
-  3. Then the shared host (item 3).
-- **Paths (the maintainer, 2026-12-25, replacing his earlier answer): "No, drop path. Just domain.
-  But - write in such a way as the resulting SPA does not assume it's under the root."** An admin is
-  served at the root of its own host name, and no code assumes it. The "-" marker design is not
-  taken: no loader reading the address, no base found on a reload. What is built:
-  - `src/lib/address.ts` (written, untested): `besideModule` (a module's own files, from
-    `import.meta.url`), `pathOf` (a router's basename from that), `manifestBase` and `fromManifest`
-    (a manifest's relative entries against the service's base, with the older "/x" form still
-    taken). Every address stays on its origin, so `//evil.example/x` and the like are refused.
-  - `scripts/sourceRules.ts`'s `assumesRoot`: a link, a source, a form's action or a CSS `url()`
-    starting "/" fails the check in the shipped source, and so does one handed to fetch, XMLHttpRequest's
-    open, import(), EventSource, WebSocket, a URL with no base, or the location (the coordinator's
-    addition: calls are where it slips in). A router's `to` and a request's path are not
-    caught, because each sits under its own base.
-  - The one exception (the coordinator, 2026-12-25): index.html names its entry from its mount,
-    once, from Vite's `base` (default "/"), because on a deep reload with history routes a relative
-    name resolves under the route. Another mount is that setting plus the router's base. History
-    routes stay; hash routes were turned down, since they break Lugh's return address and in-page
-    anchors. The root check passes that one line in an index.html and nothing in code. The library
-    has no index.html yet; the shared host (item 3) brings one, and the check must allow its line.
-  - Services drop the slash from their manifests after the trial; trial manifests keep it.
-- The token is stored in `sessionStorage` under one fixed key, since there is one admin per host
-  name.
+  3. When the coordinator accepts the base design, build the shared host (item 3) on it, with a
+     helper that builds a screen's path from encoded segments, and run the harness over it in a real
+     router (%2F, trailing dot, trailing slash).
+- **Routing (the maintainer, 2026-12-25, relayed by the coordinator, replacing his "just domain"
+  answer and the coordinator's index.html exception):** "Proper grown up RESTful paths, no
+  amateur-hour hash or query routing, real paths, path base injection (that's what the admin shell
+  is for), refreshes work properly, hard linking works properly. No exceptions."
+  - The base design, written by Tir Admin from my draft: `../tir-admin/build/designs/admin-base.md`
+    (draft 4, read only). I said yes, with one correction: only the reserved names may answer
+    anything but the page, so a file never shadows a screen. It goes to the coordinator as one text,
+    and Dannan's kit change for 0.17.0 comes from it. **Nothing is built on it before the coordinator
+    accepts it.**
+    - The server fills the base into the page's meta tag, stylesheet address and entry address. The
+      shell reads it through a port and refuses one that is missing or wrong. basePath is the base
+      less its slash, and apiBase is origin plus that.
+    - The fallback answers the page for any path under the base except the reserved names.
+    - Screens may hold dots, a trailing dot and %2F.
+    - Sign-on returns to the address asked for. Session keys carry the base.
+  - The source check (the coordinator's enforcement, item a) fails:
+    - addresses the browser sees that start with "/": href, src, action, CSS url(), fetch,
+      XMLHttpRequest, import(), EventSource, WebSocket, a URL with no base, location;
+    - hash routers and hash routes;
+    - a fixed basename;
+    - a browser router not on `basePath`.
+    It allows paths given to the router or the API client, and every query (paging, filters, sort).
+    Pages (`.html`) are checked too, with an HTML header form.
+  - The shared harness (item b) runs `checkRouting` over the built admin served under a base that is
+    not "/". It checks:
+    - a hard link, a refresh and a trailing slash, over a dotted name, a trailing dot and a %2F;
+    - a link within;
+    - an unknown screen showing the not-found screen;
+    - a sign-on from a hard link.
+    A project without it does not merge admin work after the trial.
+  - Since draft 6 (with the coordinator now):
+    - the placeholder is `%TIR_ADMIN_BASE%`;
+    - "signed-on" is a reserved screen name under every base: Lugh returns to
+      `<origin><base>signed-on`, and logout goes to `<origin><base>`;
+    - the path asked for is kept in sessionStorage under Lugh's state, checked to be under the
+      base, and put in place after the exchange;
+    - the path helper refuses a segment that is empty, "." or "..", which encodeURIComponent leaves
+      as it is.
+  - The browser test runner for every project's routing checks is Playwright Test, pinned to
+    1.66.1 (Decisions).
+  - Withdrawn: the "-" marker, the "just domain" rule's index.html exception, and the manifest-base
+    helpers (`manifestBase`, `fromManifest`, `pathOf`). `besideModule` stays.
 
 Order, 1 to 5:
 
@@ -80,20 +105,15 @@ Order, 1 to 5:
      tag's notes).
    - **Dark and light** (the maintainer): a light set beside the dark, chosen by
      `prefers-color-scheme`, all through the tokens.
-2. **No assumption of the root** (replacing "run-time base path"; see above).
-   - The library offers helpers that build assets and entries from where they are.
-   - Tir Admin's rule: a service's base is the URL the manifest was found at, with
-     `/.well-known/tir-admin.json` removed; an entry or "password" without a leading slash resolves
-     against it.
-   - A path in the console's address list or the manifest's entry is a contract change, which Tir
-     Admin takes to the coordinator.
+2. **Routing and the injected base**: see "Routing" above. The source check and the harness are
+   written; the shell's base comes with item 3.
 3. **One standalone host for every service.**
    - It mounts the plugin's own module by `mount(root, host)`.
    - The plugin always draws `AdminShell` embedded. The host draws the wordmark, the account,
      sign-out and a line saying why the session ended.
    - Two sign-ons only: Dannan's `POST /session` (bearer token), and Lugh where issuers are
      configured. No token field and no token in a page's files.
-   - The token is kept in `sessionStorage` for the tab: a reload stays signed in, and closing the tab
+   - The token is kept in `sessionStorage` for the tab, under a key carrying the base: a reload stays signed in, and closing the tab
      signs out (the maintainer, 2026-12-25). The strict CSP that makes this safe is kept.
    - No host name in code.
    - `docs/using.md` is rewritten for it; `docs/plugins.md` is Tir Admin's.
@@ -228,11 +248,23 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
   three sit on the plugin's side of `PluginHost`.
 - 2026-12-25 (this session): **one base size of 14px**, the console's. These screens mostly live in
   the console.
-- 2026-12-25 (the maintainer, through the coordinator): **an admin is served at the root of its own
-  host name, and no code assumes the root.** This replaces path prefixes and the "-" marker design,
-  which was dropped unbuilt. The address helpers refuse anything that leaves the origin. Reason: a
-  protocol-relative name (`//evil.example/x.js`) loaded by a trusted script passes
-  `'strict-dynamic'`.
+- 2026-12-25 (the maintainer, through the coordinator): **real paths, the base injected by the
+  shell, refresh and hard links work, no exceptions.** This replaces both his "just domain" answer
+  and the "-" marker design, which was dropped unbuilt. `besideModule` refuses anything that leaves
+  the origin. Reason: a protocol-relative name (`//evil.example/x.js`) loaded by a trusted script
+  passes `'strict-dynamic'`.
+- 2026-12-25 (this session): **one shared routing harness, framework-neutral**. It takes any page
+  with goto, reload and url (Playwright's fits) and the project's own predicates. Reason: every
+  project runs the same checks, and the harness is itself proved on a fake page with each fault
+  switched on.
+- 2026-12-25 (this session, asked by the coordinator): **Playwright Test 1.66.1 is the one browser
+  runner for the routing checks of every project.** Reasons: the checks need real top-level
+  navigation against a served build, which Vitest's browser mode does not do; the console already
+  uses it; and 1.66.1's browsers are the ones already on the Pis. The library's own component tests
+  stay on Vitest's browser mode, which runs on the same Playwright.
+- 2026-12-25 (the coordinator): **queries are not routes and are not checked**. Paging, filters and
+  sort on a list's own path are allowed. Reason: the coordinator corrected his first text, which
+  named "?page=".
 - 2026-12-25 (this session): **tokens named by role**, never by colour, so the light set redefines
   only values.
 - 2026-12-25 (this session): **the library carries Roboto as a dependency**

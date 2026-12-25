@@ -122,6 +122,41 @@ needs in the storage it is given. Given a step-up's `{ acr, maxAge }`, it asks L
 `LughCode` for the service's back end to exchange, or an `error`. `challengeOf` is the PKCE challenge
 alone.
 
+## Routing, and the checks every admin runs
+
+Screens are real paths under the base the shell hands over: the router's basename is
+`host.basePath`, links go through the router, requests are built on `host.apiBase`, and nothing
+names "/" or a fixed path (the maintainer, 2026-12-25). A query may page, filter or sort a list;
+it never chooses the screen.
+
+`tir-admin-ui/testing/routing` holds the checks every admin's gate runs over its built admin,
+served under a base that is not "/". `checkRouting(page, routes)` runs them all, and each is
+exported alone too:
+
+- `hardLink`, `refresh` and `trailingSlash` open each deep screen from a hard link, after a refresh,
+  and with a slash added;
+- `inAppLink` follows a link within the admin and expects to stay under the base;
+- `unknownScreen` expects the plugin's not-found screen, never a blank page;
+- `afterSignOn` opens a deep screen signed out and expects the sign-on to come back to it.
+
+`page` is anything with `goto`, `reload` and `url`; Playwright's `Page` fits. `routes` gives the
+base, the deep screens (at least one dotted name, one trailing dot and one `%2F`, or the checks
+refuse to run), and the project's own ways to see a screen drawn, follow a link, see the not-found
+screen, and sign out and on. A failure is a `RoutingError` saying what broke.
+
+```ts
+await checkRouting(page, {
+	base: `${server}/zones-admin/`,
+	deep: ["zones/example.com.", "zones/0%2F25.2.0.192.in-addr.arpa.", "keys/a.b"],
+	shows: (page, screen) => page.getByTestId(`screen:${screen}`).waitFor(),
+	follow: page => page.getByRole("link", { name: "Zones" }).click(),
+	followed: "zones",
+	notFound: page => page.getByRole("heading", { name: "Not found" }).waitFor(),
+	signOut: page => page.evaluate(() => sessionStorage.clear()),
+	signOn: page => signOnAsAdmin(page),
+});
+```
+
 ## Small things
 
 - `when(time)`: an RFC 3339 time as the person's own clock shows it; `whenMs(ms)` the same for Unix
