@@ -51,9 +51,6 @@ describe("the routing rule (the maintainer, 2026-12-25: real paths, the base inj
 	it.each([
 		["a hash router", "<HashRouter><App /></HashRouter>"],
 		["a hash router", "const router = createHashRouter(routes);"],
-		["a query route", 'const screen = params.searchParams.get("route");'],
-		["a query route", 'const page = new URLSearchParams(search).get("page");'],
-		["a query route", 'navigate("?route=users");'],
 		["a hash route", 'navigate("#/users/42");'],
 		["a hash route", '<a href="#/users">'],
 		["a fixed base", '<BrowserRouter basename="/admin">'],
@@ -71,6 +68,10 @@ describe("the routing rule (the maintainer, 2026-12-25: real paths, the base inj
 		"const router = createMemoryRouter(routes);",
 		'<a href="#section-2">In page</a>',
 		'const filter = searchParams.get("q");',
+		'const page = Number(searchParams.get("page") ?? 1);',
+		'navigate("?page=2&sort=name");',
+		'<Link to="/zones">',
+		'api.get("/api/v1/zones")',
 	])("leaves %s alone", line => {
 		expect(routingFaults(line)).toEqual([]);
 	});

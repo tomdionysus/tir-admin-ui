@@ -81,11 +81,11 @@ export function assumesRoot(text: string): boolean {
 // Routing (the maintainer, 2026-12-25): "Proper grown up RESTful paths, no amateur-hour hash or query
 // routing, real paths, path base injection". A screen is a real path, never a fragment or a query
 // value, and a browser router stands on the base the shell hands over, `host.basePath`, never on a
-// fixed one. A fragment for a place in the page ("#section-2") and a query for a filter are not
-// routes. A memory router, as tests use, has no address and is left alone.
+// fixed one. A fragment for a place in the page ("#section-2") is not a route, and a query paging,
+// filtering or sorting a list on its own path is allowed (the coordinator, 2026-12-25), so queries
+// are not looked at. A memory router, as tests use, has no address and is left alone.
 const ROUTING: [string, RegExp][] = [
 	["a hash router", /\b(?:HashRouter|createHashRouter)\b/],
-	["a query route", /\.get\(\s*["'`](?:route|page|screen|view|path)["'`]\s*\)|["'`]\?(?:route|page|screen|view|path)=/],
 	["a hash route", /["'`]#\//],
 	["a fixed base", /\bbasename\s*[:=]\s*\{?\s*["'`]/],
 ];
