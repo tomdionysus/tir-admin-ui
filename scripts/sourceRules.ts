@@ -50,6 +50,15 @@ const OUTSIDE: [string, RegExp][] = [
 	["state held by the class", /\bstatic\s+(?!readonly\b)[#\w]+\s*(?:[:=;])/],
 ];
 
+// An address that assumes the root of the host (the maintainer, 2026-12-25): a link, a source, a
+// form's action or a stylesheet's url() starting "/". A router's `to` is under its basename, and a
+// request's path under its client's base, so neither is one.
+const ROOTED = /\b(?:href|src|action)\s*=\s*\{?\s*["'`]\/|\burl\(\s*["']?\//;
+
+export function assumesRoot(text: string): boolean {
+	return ROOTED.test(text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, ""));
+}
+
 // What is wrong with a file that is neither an adapter nor a test.
 export function reachesOutside(text: string): string[] {
 	const code = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");

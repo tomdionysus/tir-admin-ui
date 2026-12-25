@@ -42,28 +42,27 @@ Builds and tests go on a claimed Pi, not the Mac.
   1. Run the gate on the Pi when the wait wakes (`npm ci`, then `nice -n 19 npm run check` with 2
      workers). Fix what fails, then release the claim.
   2. Tell Tir Admin and the coordinator that items 1 and 4 are green, with the commit.
-  3. When the coordinator answers, build the base path (item 2), then the shared host (item 3).
-- **The base path: design agreed with Tir Admin, now before the coordinator. Build nothing of it
-  until the coordinator answers.** The rules:
-  - The marker is "/-/". The base is everything before the first "/-/", or before a final "/-".
-  - With no marker, an address ending in "/" is the base, and the address is replaced with
-    `<base>-/`. With no "/" at the end, the address is replaced with itself plus "/", keeping the
-    query and the fragment.
-  - `basePath` is `<base>-`, and `apiBase` is the origin plus the base, less its last "/".
-  - Every address made starts with `location.origin`. Reason: `//evil.example/-/x` would otherwise
-    load a script from another site. This needs a test, shown red first. A leading run of "/" is
-    collapsed to one, and the corrected address is put in place with `history.replaceState`
-    (origin, path, query and fragment) before the entry loads, or the router's basename would not
-    match. This needs a test that such an address opens its route.
-  - One fixed loader text for every page, so one hash, with the entry named in `data-entry`.
-  - If the entry fails to load, one fixed line says there is no page at this address. Reason:
-    Aonbharr's fallback serves the page for every path.
-  - The entry adds the stylesheet and the fonts from the base.
-  - Lugh's registered addresses gain the marker.
-  - Dropped, and why: a `<base href>` written by the server (it needs `base-uri 'self'`, a server
-    that rewrites every page, and it breaks `href="#x"`), and the upward search for the entry
-    (the coordinator ruled out chains of probing requests and 404s on every load).
-- The token is stored in `sessionStorage` under `tir-admin:<basePath>:token`.
+  3. Then the shared host (item 3).
+- **Paths (the maintainer, 2026-12-25, replacing his earlier answer): "No, drop path. Just domain.
+  But - write in such a way as the resulting SPA does not assume it's under the root."** An admin is
+  served at the root of its own host name, and no code assumes it. The "-" marker design is not
+  taken: no loader reading the address, no base found on a reload. What is built:
+  - `src/lib/address.ts` (written, untested): `besideModule` (a module's own files, from
+    `import.meta.url`), `pathOf` (a router's basename from that), `manifestBase` and `fromManifest`
+    (a manifest's relative entries against the service's base, with the older "/x" form still
+    taken). Every address stays on its origin, so `//evil.example/x` and the like are refused.
+  - `scripts/sourceRules.ts`'s `assumesRoot`: a link, a source, a form's action or a CSS `url()`
+    starting "/" fails the check in the shipped source. A router's `to` and a request's path are not
+    caught, because each sits under its own base.
+  - The one exception (the coordinator, 2026-12-25): index.html names its entry from its mount,
+    once, from Vite's `base` (default "/"), because on a deep reload with history routes a relative
+    name resolves under the route. Another mount is that setting plus the router's base. History
+    routes stay; hash routes were turned down, since they break Lugh's return address and in-page
+    anchors. The root check passes that one line in an index.html and nothing in code. The library
+    has no index.html yet; the shared host (item 3) brings one, and the check must allow its line.
+  - Services drop the slash from their manifests after the trial; trial manifests keep it.
+- The token is stored in `sessionStorage` under one fixed key, since there is one admin per host
+  name.
 
 Order, 1 to 5:
 
@@ -78,14 +77,11 @@ Order, 1 to 5:
      tag's notes).
    - **Dark and light** (the maintainer): a light set beside the dark, chosen by
      `prefers-color-scheme`, all through the tokens.
-2. **Run-time base path** (the maintainer: "run-time base path handling and that should be in the
-   common lib").
-   - Every admin works under any path prefix and at a host's root.
-   - The library offers helpers that build assets, API calls and links from the base.
+2. **No assumption of the root** (replacing "run-time base path"; see above).
+   - The library offers helpers that build assets and entries from where they are.
    - Tir Admin's rule: a service's base is the URL the manifest was found at, with
      `/.well-known/tir-admin.json` removed; an entry or "password" without a leading slash resolves
      against it.
-   - How the base is found on a reload: the marker design, under "State of the branch" above.
    - A path in the console's address list or the manifest's entry is a contract change, which Tir
      Admin takes to the coordinator.
 3. **One standalone host for every service.**
@@ -229,6 +225,11 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
   three sit on the plugin's side of `PluginHost`.
 - 2026-12-25 (this session): **one base size of 14px**, the console's. These screens mostly live in
   the console.
+- 2026-12-25 (the maintainer, through the coordinator): **an admin is served at the root of its own
+  host name, and no code assumes the root.** This replaces path prefixes and the "-" marker design,
+  which was dropped unbuilt. The address helpers refuse anything that leaves the origin. Reason: a
+  protocol-relative name (`//evil.example/x.js`) loaded by a trusted script passes
+  `'strict-dynamic'`.
 - 2026-12-25 (this session): **tokens named by role**, never by colour, so the light set redefines
   only values.
 - 2026-12-25 (this session): **the library carries Roboto as a dependency**

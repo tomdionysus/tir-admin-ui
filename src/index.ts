@@ -39,6 +39,7 @@ export { StatusPill, type Tone } from "./components/StatusPill";
 
 export { AdminShell, type AdminShellProps } from "./layout/AdminShell";
 export { FrameBar, FrameEnded, FramePage } from "./layout/Frame";
+export { AddressError, besideModule, fromManifest, manifestBase, pathOf } from "./lib/address";
 export { SignIn } from "./screens/SignIn";
 export { dannanRoutes, dannanSections } from "./screens/Dannan";
 export { Overview } from "./screens/Overview";

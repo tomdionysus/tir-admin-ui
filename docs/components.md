@@ -126,6 +126,10 @@ alone.
 
 - `when(time)`: an RFC 3339 time as the person's own clock shows it; `whenMs(ms)` the same for Unix
   milliseconds.
+- Addresses, never assumed at the root of the host: `besideModule(name, import.meta.url)` for a
+  module's own files, `pathOf(url)` for a router's basename, and `fromManifest(entry, manifestUrl)`
+  for a manifest's entry, relative to the service's base (the older "/x" form is still taken).
+  Each refuses an address that leaves its origin (`AddressError`).
 - `readScopes(service)`: a service's read and admin scopes, for a section's `scope`.
 - `ApiClient.read(path, signal)`: a GET of any path, answering the parsed body, for a screen that
   cannot assume the service's own subclass. An aborted `signal` ends the request (a subclass's `send`
