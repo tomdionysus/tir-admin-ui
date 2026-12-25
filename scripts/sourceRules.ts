@@ -50,13 +50,25 @@ const OUTSIDE: [string, RegExp][] = [
 	["state held by the class", /\bstatic\s+(?!readonly\b)[#\w]+\s*(?:[:=;])/],
 ];
 
-// An address that assumes the root of the host (the maintainer, 2026-12-25): a link, a source, a
-// form's action or a stylesheet's url() starting "/". A router's `to` is under its basename, and a
-// request's path under its client's base, so neither is one.
-const ROOTED = /\b(?:href|src|action)\s*=\s*\{?\s*["'`]\/|\burl\(\s*["']?\//;
+// An address that assumes the root of the host (the maintainer, 2026-12-25), starting "/": a link, a
+// source, a form's action or a stylesheet's url(); one handed to fetch, XMLHttpRequest's open, a
+// dynamic import, an EventSource or a WebSocket; a URL made with no base; or the page's location set
+// to one. A router's `to` is under its basename, and a request's path under its client's base, so
+// neither is one.
+const Q = "[\"'`]\\/";
+const ROOTED = [
+	new RegExp(`\\b(?:href|src|action)\\s*=\\s*\\{?\\s*${Q}`),
+	/\burl\(\s*["']?\//,
+	new RegExp(`(?:\\bfetch|\\bimport|\\bnew\\s+(?:EventSource|WebSocket))\\s*\\(\\s*${Q}`),
+	new RegExp(`\\.open\\s*\\(\\s*["'\`]\\w+["'\`]\\s*,\\s*${Q}`),
+	/\bnew\s+URL\s*\(\s*(["'`])\/[^"'`]*\1\s*\)/,
+	new RegExp(`\\blocation(?:\\.href)?\\s*=\\s*${Q}`),
+	new RegExp(`\\blocation\\.(?:assign|replace)\\s*\\(\\s*${Q}`),
+];
 
 export function assumesRoot(text: string): boolean {
-	return ROOTED.test(text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, ""));
+	const code = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+	return ROOTED.some(pattern => pattern.test(code));
 }
 
 // What is wrong with a file that is neither an adapter nor a test.
