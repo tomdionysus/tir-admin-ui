@@ -22,7 +22,7 @@ export const readScopes = (service: string) => [`${service}:read`, `${service}:a
 
 // What a 403 says a person lacks: "do not include a", "include neither a nor b", "include none of a, b
 // and c".
-function lacking(scope: string[], what: string): string {
+export function refusedText(scope: string[], what: string): string {
 	if (scope.length === 1) return `Your scopes do not include ${scope[0]}, which reading ${what} needs.`;
 	if (scope.length === 2) return `Your scopes include neither ${scope[0]} nor ${scope[1]}, one of which reading ${what} needs.`;
 	return `Your scopes include none of ${scope.slice(0, -1).join(", ")} and ${scope[scope.length - 1]}, one of which reading ${what} needs.`;
@@ -33,7 +33,7 @@ export function Shown<T>({ reading, what, scope, again, children }: { reading: R
 		case "reading":
 			return <p className="muted">Reading {what}</p>;
 		case "refused":
-			return <p className="form-error">{lacking(scope, what)}</p>;
+			return <p className="form-error">{refusedText(scope, what)}</p>;
 		case "failed":
 			return (
 				<div className="notice warn" role="alert">
@@ -71,16 +71,22 @@ export function Copyable({ text, copy }: { text: string; copy?: Copy | undefined
 	);
 }
 
-// A screen's title, with the one way to read it again: nothing polls.
-export function Heading({ title, again }: { title: string; again: () => void }) {
+// A screen's title, with the screen's own buttons and, for a screen that reads, the one way to read it
+// again: nothing polls.
+export function Heading({ title, again, children }: { title: string; again?: (() => void) | undefined; children?: ReactNode }) {
 	return (
 		<div className="page-header">
 			<h2>{title}</h2>
-			<div className="actions">
-				<button type="button" className="btn" onClick={again}>
-					Read again
-				</button>
-			</div>
+			{(children !== undefined || again) && (
+				<div className="actions">
+					{children}
+					{again && (
+						<button type="button" className="btn" onClick={again}>
+							Read again
+						</button>
+					)}
+				</div>
+			)}
 		</div>
 	);
 }

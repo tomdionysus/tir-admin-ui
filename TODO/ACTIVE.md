@@ -10,8 +10,55 @@ on 2026-12-14 (Decisions).
 **In progress: one look (the maintainer's ruling of 2026-12-25, relayed by the coordinator and
 Tir Admin).** Admin interfaces are containers for their plugin, combinable in the console, on this
 library, with no visual jarring between them, and indifferent to the path they are served under.
-Work goes on branch `feature/one-look`, not yet made. No tag without the coordinator's yes and the
-maintainer's. Builds and tests go on a claimed Pi, not the Mac. Order, 1 to 5:
+Work goes on branch `feature/one-look`. No tag without the coordinator's yes and the maintainer's.
+Builds and tests go on a claimed Pi, not the Mac.
+
+**State of the branch (2026-12-25):**
+- Written and committed, but **not yet typechecked or tested**. The gate waits for 2 cores on a Pi
+  (`claim-board wait` in the background).
+  - `tokens.css`: dark and light colours, plus type, line, weight and space tokens, with
+    `color-scheme: light dark`.
+  - `admin.css` on the tokens, with the base size moved to 14px. It adds links, the focus ring,
+    `strong` and `em`, `textarea`, overflow-wrap in table cells, `preformatted`, `fields`,
+    `disclosure`, `notice bad`, and the frame classes (`frame-bar`, `frame-ended`, `frame-page`,
+    `cards`, `card`).
+  - `fonts.css` on `@fontsource-variable/roboto` 6.0.0, a new dependency.
+  - Playwright raised to 1.66.1, so the browsers already on the Pis (chromium-1260) are the ones
+    used.
+  - New components:
+    - `Blocks.tsx`: `Preformatted`, `Details`, `Fields`, `Disclosure`;
+    - `SuggestInput`;
+    - `FormDialog`, which shares the modal logic with `Confirm`;
+    - `Heading` with children;
+    - `refusedText`, `Shown`, `Copyable`, `readScopes` and `whenMs` exported;
+    - sections with `sections` (a second level, through `SubNavBar`);
+    - `AdminShell`'s `pinned`.
+  - `docs/components.md` and the Roboto part of `docs/using.md` are updated.
+- Still to do in items 1 and 4:
+  - tests for each new component (red first, where it is a fix);
+  - React components for the frame (bar, ended line, page, cards), shaped from the console's
+    `ConsoleBar`, `Notice` and the `ended` line in `ServiceScreen` (read in `../tir-admin`);
+  - tell Tir Admin that the frame is ready to move onto.
+- **The base path: design agreed with Tir Admin, now before the coordinator. Build nothing of it
+  until the coordinator answers.** The rules:
+  - The marker is "/-/". The base is everything before the first "/-/", or before a final "/-".
+  - With no marker, an address ending in "/" is the base, and the address is replaced with
+    `<base>-/`. With no "/" at the end, the address is replaced with itself plus "/", keeping the
+    query and the fragment.
+  - `basePath` is `<base>-`, and `apiBase` is the origin plus the base, less its last "/".
+  - Every address made starts with `location.origin`. Reason: `//evil.example/-/x` would otherwise
+    load a script from another site. This needs a test, shown red first.
+  - One fixed loader text for every page, so one hash, with the entry named in `data-entry`.
+  - If the entry fails to load, one fixed line says there is no page at this address. Reason:
+    Aonbharr's fallback serves the page for every path.
+  - The entry adds the stylesheet and the fonts from the base.
+  - Lugh's registered addresses gain the marker.
+  - Dropped, and why: a `<base href>` written by the server (it needs `base-uri 'self'`, a server
+    that rewrites every page, and it breaks `href="#x"`), and the upward search for the entry
+    (the coordinator ruled out chains of probing requests and 404s on every load).
+- The token is stored in `sessionStorage` under `tir-admin:<basePath>:token`.
+
+Order, 1 to 5:
 
 1. **Theme.**
    - `color-scheme` set.
@@ -31,9 +78,7 @@ maintainer's. Builds and tests go on a claimed Pi, not the Mac. Order, 1 to 5:
    - Tir Admin's rule: a service's base is the URL the manifest was found at, with
      `/.well-known/tir-admin.json` removed; an entry or "password" without a leading slash resolves
      against it.
-   - Owed to Tir Admin before building: one way, for the shared host and the console alike, to find
-     the base on a reload of a deep address before any script loads, checked against the console's
-     hash-pinned CSP.
+   - How the base is found on a reload: the marker design, under "State of the branch" above.
    - A path in the console's address list or the manifest's entry is a contract change, which Tir
      Admin takes to the coordinator.
 3. **One standalone host for every service.**
@@ -65,10 +110,11 @@ maintainer's. Builds and tests go on a claimed Pi, not the Mac. Order, 1 to 5:
    2026-12-25).
 
 The gate on the Pis:
-- Tir Admin found Node 24.23.0 and Playwright's chromium-1260 on saturn, neptune and mars. Check that
-  this library's Playwright uses that build.
-- The coordinator's order: a build dependency goes on all four Pis (one core claimed while
-  installing), with the list sent for its tally. Jupiter is down; do it when it returns.
+- The coordinator's tally: Node 24 at `/opt/node-24`, and Playwright 1.66.1's browsers in
+  `/root/.cache/ms-playwright`, on all four Pis. Nothing needs installing, since Playwright was
+  raised to match.
+- If anything is ever installed, set `PLAYWRIGHT_SKIP_BROWSER_GC=1`, so builds that Lugh and Tir
+  Admin use are not deleted, and send the coordinator only what was added.
 - If Chromium will not run on a Pi, tell the coordinator before choosing anything else.
 
 Tir Admin's develop is 5cc9d38 (its ids from before 2026-12-14 are stale). The coordinator has
@@ -178,6 +224,14 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
   the console.
 - 2026-12-25 (this session): **tokens named by role**, never by colour, so the light set redefines
   only values.
+- 2026-12-25 (this session): **the library carries Roboto as a dependency**
+  (`@fontsource-variable/roboto`), in a `fonts.css` of its own, loaded by the page. Reason:
+  `@font-face` is ignored in a shadow root.
+- 2026-12-25 (this session): **Playwright pinned to the console's 1.66.1.** Reason: the Pis already
+  hold its browsers, so nothing has to be installed.
+- 2026-12-25 (this session): **the new components use no inline `style`**, for example the field
+  list's `display: contents` is a class. Reason: the coming style check forbids inline styles in
+  projects, and the library follows its own rule.
 - **Fix the 401s, the limits and the deadlines before 0.1.0** (the maintainer, 2026-12-10). Reason: the
   console pins the tag, so each later fix costs a new one.
 - **Public on GitHub, with the history cleaned first** (the maintainer, 2026-12-10). Reason: the console

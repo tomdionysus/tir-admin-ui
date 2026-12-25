@@ -37,6 +37,15 @@ function Topics() {
 | `SecretOnce` | A secret the service gives once | The screen holds the `secret` and forgets it in `onDone`. With none it draws nothing |
 | `Confirm` | A dialog before a change | Escape and the backdrop cancel. It holds the focus while open and gives it back to what opened it. It is a native `dialog`, which jsdom 29 cannot open: test it in a browser. `useConfirm` is the easier way to it |
 | `SignIn` | A standalone UI's sign-in screen | By password when `onPassword` is given, by Lugh when `onLugh` is, or both |
+| `FormDialog` | A form in a dialog: a record made or changed without leaving the screen | `onSubmit` runs on the button or Enter, after the browser's own checks (`required` and the like); `busy` holds the button. Escape and the backdrop cancel; the first field has the focus. `wide` for a longer form |
+| `Heading` | A screen's title and its buttons | Children are the screen's own buttons; `again` adds "Read again" |
+| `Shown` | A `useReading` in its four states | Reading, refused (`refusedText(scope, what)`, exported too), failed with "Try again", and the value |
+| `Details` | A record's fields, a label over each value, in a grid | `DetailPanel` is this in a panel. A `Field` may have `beside` (a pill, a button) and `mono` |
+| `Fields` | A record's fields small enough for a table's cell | Each label beside its value; the same `Field` as `Details` |
+| `Preformatted` | A log, a query, a key and its value, kept as written | Scrolls sideways and within its own height; `wrap` wraps instead |
+| `Disclosure` | Something shown on asking | The browser's `details`; `open` to start open |
+| `SuggestInput` | A text input offering values as the person types | The browser's `datalist`; takes any value, and every input attribute but `list` |
+| `SubNavBar` | The open section's own sections; `AdminShell` has it already | A `Section` with `sections` has a second level, shown under the bar while it is open; one whose sections are all hidden is hidden. `AdminShell`'s `pinned` stays under the bar on every screen, a call in progress say |
 
 ## The screens every plugin shares
 
@@ -114,7 +123,9 @@ alone.
 
 ## Small things
 
-- `when(time)`: an RFC 3339 time as the person's own clock shows it.
+- `when(time)`: an RFC 3339 time as the person's own clock shows it; `whenMs(ms)` the same for Unix
+  milliseconds.
+- `readScopes(service)`: a service's read and admin scopes, for a section's `scope`.
 - `ApiClient.read(path, signal)`: a GET of any path, answering the parsed body, for a screen that
   cannot assume the service's own subclass. An aborted `signal` ends the request (a subclass's `send`
   takes one as its fifth argument).
@@ -132,9 +143,17 @@ alone.
 | `form-grid`, `field`, `field wide`, `checkbox`, `form-actions` | A form |
 | `btn`, `btn primary`, `btn danger` | A button |
 | `form-error`, `form-saved`, `muted`, `mono` | Text |
-| `notice`, `notice warn` | Something to know before going on |
+| `notice`, `notice warn`, `notice bad` | Something to know before going on |
 | `secret-once`, `chips` | A secret shown once; a row of pills |
 | `tone good`, `tone warn`, `tone bad`, `tone unknown`, `copyable`, `reading-large`, `checks` | Text in a verdict's colour; an id with its copy button; a reading drawn large; a list of checks |
+| `preformatted`, `fields`, `details`, `disclosure` | What the components of those names draw |
+| `textarea`, `textarea.mono` | Styled as an input is; `mono` for code |
+| `frame-bar`, `frame-name`, `frame-account`, `frame-ended`, `frame-page`, `cards`, `card` | A host's frame: its bar, why the sign-on ended, a page with only a message, a page of cards |
 
-Colours and sizes are custom properties, listed at the top of `src/styles/admin.css`: use `var(--good)`
-and the like rather than a colour. The library is dark only.
+Links, the focus ring, `strong` and `em` are styled; a link in running text is underlined. A long
+value in a table's cell breaks rather than widening the table.
+
+Every colour, type size, line, weight and space is a custom property in `src/styles/tokens.css`, named
+by its role (`--text-base`, `--space-4`, `--surface`): a service's own layout CSS uses `var(--...)`
+and no value of its own. The colours are dark, or light when the reader's system asks for light
+(`prefers-color-scheme`); `color-scheme` is set, so native controls follow. The base size is 14px.

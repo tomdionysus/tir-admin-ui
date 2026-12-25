@@ -10,7 +10,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
-import { NavBar } from "../components/NavBar";
+import { NavBar, SubNavBar } from "../components/NavBar";
 import type { Section } from "../lib/sections";
 
 export type AdminShellProps = {
@@ -26,8 +26,10 @@ export type AdminShellProps = {
 	// Sign out: a form posted to the service (its action and hidden fields, a CSRF token say), or a
 	// callback for a UI that signs out itself.
 	signOut?: { action: string; fields?: Record<string, string> } | { onSignOut: () => void };
-	// Above every screen: what the person should know, a step-up offer say.
+	// Above every screen: what the person should know, a step-up offer say. It scrolls with the screen.
 	notice?: ReactNode;
+	// Under the bar on every screen, and never scrolled away: a call in progress, say.
+	pinned?: ReactNode;
 	footer?: ReactNode;
 	// The host the UI is served from, shown in the footer.
 	host?: string;
@@ -39,7 +41,7 @@ export type AdminShellProps = {
 
 // The chrome around every screen: the wordmark, the sections the person may read, who is signed
 // in and how, and the way out. The T.O.M.S layout, one for every service of the stack.
-export function AdminShell({ brand, home = "/", sections, scopes, account, status, signOut, notice, footer, host, embedded = false, children }: AdminShellProps) {
+export function AdminShell({ brand, home = "/", sections, scopes, account, status, signOut, notice, pinned, footer, host, embedded = false, children }: AdminShellProps) {
 	// The console's page has its banner already.
 	const Bar = embedded ? "div" : "header";
 	return (
@@ -81,6 +83,9 @@ export function AdminShell({ brand, home = "/", sections, scopes, account, statu
 					)}
 				</div>
 			</Bar>
+
+			<SubNavBar sections={sections} scopes={scopes} />
+			{pinned !== undefined && pinned !== null && <div className="pinned">{pinned}</div>}
 
 			<main className="screen">
 				{notice}

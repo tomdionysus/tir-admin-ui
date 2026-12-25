@@ -104,8 +104,10 @@ Without `ETag`, a versioned change is sent with an empty `If-Match`; without `WW
 
 ## Roboto
 
-The library names Roboto and does not carry it. A standalone page declares it, for example with
-`@fontsource-variable/roboto`. In the console the console's page does.
+The library carries Roboto: `tir-admin-ui/styles/fonts.css`, every weight, upright and italic. A
+page imports it once at document level, the console's and a standalone page alike. A font face
+declared in a shadow root is never used, so a plugin does not import it, and no service names a font
+package of its own.
 
 ## What is outside
 

@@ -8,8 +8,11 @@
  */
 
 /* Every style of the library, in one file and in order. A page imports it. A plugin imports it as
- * text (`all.css?inline`) and adopts it in its shadow root, where a page's styles do not reach. */
+ * text (`all.css?inline`) and adopts it in its shadow root, where a page's styles do not reach. The
+ * font is apart, in fonts.css: a font face declared in a shadow root is never used, so the page
+ * that holds the root loads it. */
 
+@import "./tokens.css";
 @import "./reset.css";
 @import "./admin.css";
 @import "../components/NavBar.css";

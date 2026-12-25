@@ -9,6 +9,8 @@
 
 import { useState, type ReactNode } from "react";
 
+import { Details } from "./Blocks";
+
 export type Detail = {
 	label: string;
 	value: ReactNode;
@@ -34,21 +36,19 @@ export function DetailPanel({ title, details, onCopy }: { title?: string; detail
 	return (
 		<section className="panel">
 			{title && <h3>{title}</h3>}
-			<dl className="details">
-				{details.map(detail => (
-					<div className="detail" key={detail.label}>
-						<dt>{detail.label}</dt>
-						<dd className={detail.mono ? "mono" : undefined}>
-							{detail.value}
-							{detail.copy !== undefined && onCopy && (
-								<button type="button" className="btn copy" onClick={() => copy(detail.label, detail.copy!, onCopy)} aria-label={`Copy ${detail.label}`}>
-									{copied === detail.label ? "Copied" : "Copy"}
-								</button>
-							)}
-						</dd>
-					</div>
-				))}
-			</dl>
+			<Details
+				fields={details.map(detail => ({
+					label: detail.label,
+					value: detail.value,
+					mono: detail.mono ?? false,
+					beside:
+						detail.copy !== undefined && onCopy ? (
+							<button type="button" className="btn copy" onClick={() => copy(detail.label, detail.copy!, onCopy)} aria-label={`Copy ${detail.label}`}>
+								{copied === detail.label ? "Copied" : "Copy"}
+							</button>
+						) : undefined,
+				}))}
+			/>
 		</section>
 	);
 }

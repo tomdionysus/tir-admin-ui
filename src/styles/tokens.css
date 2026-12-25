@@ -1,0 +1,113 @@
+/*
+ *
+ * Tir Admin UI - The Administration Component Library
+ *
+ * Copyright (C) 2026 Tom Cully <mail@tomcully.com>
+ * Licensed under the GNU GPLv3 - see <https://www.gnu.org/licenses/gpl-3.0.html>
+ *
+ */
+
+/* Every name a screen may use for a colour, a size or a space, so that every service's admin reads as
+ * one system. They are named by role, never by colour: the light set below redefines values, not
+ * names. A service's own layout CSS uses var(--...) and nothing else for these. */
+
+:root,
+:host {
+  color-scheme: light dark;
+
+  /* Surfaces, from the page back to what sits highest on it */
+  --bg: #0c0e10;
+  --surface: #15181c;
+  --surface-raised: #1c2026;
+  --track: #262b31;
+
+  --border: #272c33;
+  --border-strong: #3a424b;
+
+  /* Text, most to least prominent */
+  --text: #e8ebee;
+  --text-muted: #939da7;
+  --text-dim: #626c76;
+
+  --good: #00cc44;
+  --warn: #ffb020;
+  --bad: #ff4d4d;
+
+  /* Known to exist, nothing known about it. Distinct from the three verdicts rather than a dimmer
+     version of one: "we have not asked" is not a shade of "we asked and did not like the answer". */
+  --unknown: #3a72b0;
+
+  /* The ring around whatever has the keyboard's focus. */
+  --focus: var(--text-muted);
+
+  /* Type: one family for text, one for code, and six sizes, each with its line. */
+  --font: 'Roboto Variable', Roboto, ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 14px;
+  --text-md: 16px;
+  --text-lg: 22px;
+  --text-xl: 26px;
+
+  --leading-xs: 14px;
+  --leading-sm: 16px;
+  --leading-base: 20px;
+  --leading-md: 22px;
+  --leading-lg: 28px;
+  --leading-xl: 30px;
+
+  --weight-medium: 500;
+  --weight-strong: 600;
+  --weight-bold: 700;
+
+  /* Space, on a 4px step. --gap is the space between the blocks of a page. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --gap: var(--space-4);
+
+  /* The widest a page is. */
+  --page: 1100px;
+
+  --bar-row: 32px;
+  --bar-pad: 10px;
+
+  /* One height for every input, select and button, so any of them side by side line up; a smaller
+     one inside tables, whose rows are all one height. */
+  --control: 34px;
+  --control-sm: 30px;
+  --row: 48px;
+
+  --radius: 14px;
+  --radius-sm: 8px;
+  --radius-pill: 999px;
+}
+
+/* The same names, for a page whose reader asked for light. */
+@media (prefers-color-scheme: light) {
+  :root,
+  :host {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --surface-raised: #eceef1;
+    --track: #dfe3e8;
+
+    --border: #dce0e5;
+    --border-strong: #c2c8cf;
+
+    --text: #15191d;
+    --text-muted: #55606b;
+    --text-dim: #7d8791;
+
+    --good: #0a8a3a;
+    --warn: #a36400;
+    --bad: #cf2a2a;
+    --unknown: #2d62a0;
+  }
+}

@@ -57,8 +57,28 @@
 }
 
 .admin > .topbar,
-.admin > .bottombar {
+.admin > .bottombar,
+.admin > .navbar.sub,
+.admin > .pinned {
 	flex: none;
+}
+
+/* The second level of sections, and what stays in view on every screen: as wide as the page. */
+.admin > .navbar.sub,
+.admin > .pinned {
+	width: 100%;
+	max-width: var(--page);
+	margin: 0 auto;
+}
+
+.admin > .navbar.sub {
+	justify-content: flex-start;
+	margin-top: calc(var(--space-1) * -1);
+}
+
+.navbar.sub .nav-item {
+	padding: 5px 14px;
+	font-size: var(--text-xs);
 }
 
 .admin > .screen {
@@ -113,8 +133,8 @@
 }
 
 .account-name {
-	font-size: 12px;
-	line-height: 14px;
+	font-size: var(--text-sm);
+	line-height: var(--leading-xs);
 	color: var(--text-muted);
 	white-space: nowrap;
 	overflow: hidden;
@@ -124,16 +144,16 @@
 
 .account-signout {
 	font: inherit;
-	font-size: 11px;
-	line-height: 14px;
-	font-weight: 600;
+	font-size: var(--text-xs);
+	line-height: var(--leading-xs);
+	font-weight: var(--weight-strong);
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
 	color: var(--text-muted);
 	padding: 6px 12px;
 	background: none;
 	border: 1px solid var(--border-strong);
-	border-radius: 999px;
+	border-radius: var(--radius-pill);
 	cursor: pointer;
 	white-space: nowrap;
 }
@@ -156,9 +176,9 @@
 .bottombar .version,
 .bottombar .host {
 	font-family: var(--font);
-	font-size: 11px;
-	line-height: 13px;
-	font-weight: 500;
+	font-size: var(--text-xs);
+	line-height: var(--leading-xs);
+	font-weight: var(--weight-medium);
 	letter-spacing: 0.14em;
 	text-transform: uppercase;
 	color: var(--text-dim);
@@ -170,9 +190,9 @@
 	align-items: center;
 	gap: 8px;
 
-	font-size: 12px;
-	line-height: 14px;
-	font-weight: 600;
+	font-size: var(--text-sm);
+	line-height: var(--leading-xs);
+	font-weight: var(--weight-strong);
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
 	white-space: nowrap;
@@ -180,7 +200,7 @@
 	padding: 7px 14px;
 	min-width: 112px;
 	justify-content: center;
-	border-radius: 999px;
+	border-radius: var(--radius-pill);
 	border: 1px solid var(--border-strong);
 	background-color: var(--surface);
 	color: var(--text-muted);
