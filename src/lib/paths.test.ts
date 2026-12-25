@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { BaseError, basePathOf, pathFrom, PathError, readBase } from "./paths";
+import { BaseError, basePathOf, pathFrom, readBase, segmentOf } from "./paths";
 
 describe("a screen's or a request's path", () => {
 	it("is built from its segments, each encoded, so a value never becomes a separator", () => {
@@ -18,8 +18,43 @@ describe("a screen's or a request's path", () => {
 		expect(pathFrom()).toBe("/");
 	});
 
-	it("refuses a segment that cannot stand in an address", () => {
-		for (const bad of ["", ".", ".."]) expect(() => pathFrom("zones", bad)).toThrow(PathError);
+	it("spells a name no address can hold, empty, \".\" or \"..\", with one \"~\" in front, and every name of that shape the same way", () => {
+		const spelt: [string, string][] = [
+			["", "~"],
+			[".", "~."],
+			["..", "~.."],
+			["~", "~~"],
+			["~.", "~~."],
+			["~~..", "~~~.."],
+		];
+		for (const [name, written] of spelt) expect(pathFrom("zones", name)).toBe(`/zones/${written}`);
+	});
+
+	it("leaves every other name as it is, \"~\" or not", () => {
+		for (const name of ["~bob", "~~x", "~foo.", "...", "a~", ".~"]) expect(pathFrom("users", name)).toBe(`/users/${encodeURIComponent(name)}`);
+	});
+});
+
+describe("a segment read back from a path", () => {
+	it("is the name it was written from, for every name of up to four characters of \"~\", \".\" and \"a\"", () => {
+		const names = [""];
+		for (let length = 1; length <= 4; length += 1) for (const name of names.filter(n => n.length === length - 1)) for (const c of ["~", ".", "a"]) names.push(name + c);
+		const written = new Set<string>();
+		for (const name of names) {
+			const segment = pathFrom(name).slice(1);
+			expect(segmentOf(decodeURIComponent(segment)), JSON.stringify(name)).toBe(name);
+			written.add(segment);
+		}
+		expect(written.size).toBe(names.length);
+	});
+
+	it("takes one \"~\" off only a spelt name, and leaves \"~bob\" and \"~~x\"", () => {
+		expect(segmentOf("~")).toBe("");
+		expect(segmentOf("~.")).toBe(".");
+		expect(segmentOf("~~")).toBe("~");
+		expect(segmentOf("~bob")).toBe("~bob");
+		expect(segmentOf("~~x")).toBe("~~x");
+		expect(segmentOf("example.com.")).toBe("example.com.");
 	});
 });
 
