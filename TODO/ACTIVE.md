@@ -40,15 +40,27 @@ Builds and tests go on a claimed Pi, not the Mac.
   - `docs/components.md` and the Roboto part of `docs/using.md` are updated.
   - Routing (below): `scripts/sourceRules.ts`'s `assumesRoot` and `routingFaults`, and the shared
     harness `src/testing/routing.ts` (exported as `tir-admin-ui/testing/routing`), each red first.
-- Next, in order:
-  1. Run the gate on the Pi when the wait wakes: `npm ci`; the source rules test at 250662b and at
-     0ee70e5, and the routing test at e572e4b, each shown red (the coordinator wants the counts);
-     then `nice -n 19 npm run check` at the branch's head with 2 workers. Fix what fails, then release
-     the claim. Send the coordinator the counts.
-  2. Tell Tir Admin and the coordinator that items 1 and 4 are green, with the commit.
-  3. When the coordinator accepts the base design, build the shared host (item 3) on it, with a
-     helper that builds a screen's path from encoded segments, and run the harness over it in a real
-     router (%2F, trailing dot, trailing slash).
+  - Red, not yet green: `src/lib/paths.test.ts` (1679a45), for `pathFrom` (segments encoded, "",
+    "." and ".." refused, "..." allowed), `readBase` (the meta's base checked: missing, unfilled
+    `%TIR_ADMIN_BASE%`, malformed, dot segments, not a prefix of the address) and `basePathOf`.
+- Next, in order (the coordinator's yes of 2026-12-25 to build now on this branch, unmerged and
+  untagged, red first, counts to it; Pi runs keep their place, never ahead of the trial's builds):
+  1. `src/lib/paths.ts` green, then the shell's base port (a real adapter reading the meta and
+     `location.pathname`, and a fake).
+  2. The shared standalone host (item 3) on it, then a real-router test of %2F, a trailing dot and a
+     trailing slash through `checkRouting` under Playwright Test 1.66.1.
+  3. All of it must work for a user app that is not hosted in the admin shell (the maintainer,
+     2026-12-25, through the coordinator): the path helper and the harness take nothing from
+     `PluginHost`, and the fallback rules are written for any app.
+  4. When the wait wakes: `npm ci`; each red shown red at its commit (250662b, 0ee70e5, e572e4b,
+     1679a45 and later ones); then `nice -n 19 npm run check` at the head with 2 workers. Fix, release
+     the claim, send the counts to the coordinator and Tir Admin.
+  5. Tell Tir Admin when the shell, the path helper, the source check and checkRouting are on a
+     commit others can use.
+- Open: the coordinator has not ruled on G (spelling "", ".", ".." and names starting "~" with one
+  "~" in place of refusing them). I told Tir Admin it is sound, with three additions: spell then
+  encode, decode then unspell; the server's half in Dannan's kit; checkRouting to require a spelled
+  segment. Until it rules, `pathFrom` refuses.
 - **Routing (the maintainer, 2026-12-25, relayed by the coordinator, replacing his "just domain"
   answer and the coordinator's index.html exception):** "Proper grown up RESTful paths, no
   amateur-hour hash or query routing, real paths, path base injection (that's what the admin shell
@@ -79,10 +91,8 @@ Builds and tests go on a claimed Pi, not the Mac.
     - an unknown screen showing the not-found screen;
     - a sign-on from a hard link.
     A project without it does not merge admin work after the trial.
-  - **Accepted by the coordinator (2026-12-25).** Builds start after the trial, the library first.
-    Asked Tir Admin whether the library may build the shell on its branch during the trial; the
-    shell waits for that answer. Tell Tir Admin when the shell, the path helper, the source check
-    and checkRouting are on a commit others can use.
+  - **Accepted by the coordinator (2026-12-25).** Other projects build after the trial; the library
+    builds now on its branch (the coordinator's yes, the same day).
     - The console reads the manifest's leading-slash form in 0.1 and refuses it from 0.2.0, for
       "entry" and "password" alike, which the standalone host reads too.
     - "..." is an ordinary segment; only "", "." and ".." are refused.
@@ -272,6 +282,11 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
   navigation against a served build, which Vitest's browser mode does not do; the console already
   uses it; and 1.66.1's browsers are the ones already on the Pis. The library's own component tests
   stay on Vitest's browser mode, which runs on the same Playwright.
+- 2026-12-25 (the maintainer, by the question tool, through the coordinator): **the routing rule
+  covers user apps too**, so the path helper, the fallback rules and the harness work for an app not
+  hosted in the admin shell. Reason: his rule says "No exceptions".
+- 2026-12-25 (the coordinator): **the library builds the shell now**, on `feature/one-look`,
+  unmerged and untagged, while the trial runs. Reason: every admin project builds on it.
 - 2026-12-25 (the coordinator): **queries are not routes and are not checked**. Paging, filters and
   sort on a list's own path are allowed. Reason: the coordinator corrected his first text, which
   named "?page=".
