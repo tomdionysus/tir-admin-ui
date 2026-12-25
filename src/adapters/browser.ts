@@ -9,7 +9,7 @@
 // UI's composition root uses these.
 
 import { bearerStream } from "../lib/eventStream";
-import type { Entropy, Events, Timer } from "../ports";
+import type { Clock, Entropy, Events, Locks, Timer } from "../ports";
 
 export const browserFetch: typeof fetch = (...args) => fetch(...args);
 
@@ -39,7 +39,23 @@ export class BearerEvents implements Events {
 	}
 }
 
-export const copyText = (text: string) => navigator.clipboard.writeText(text);
+export const browserClock: Clock = { now: () => Date.now() };
+
+// The Web Locks API: a lock taken is held until the page closes, and a lock another page holds past
+// `wait` is given up on.
+export const browserLocks: Locks = {
+	hold: (name, wait) =>
+		new Promise<boolean>(resolve => {
+			navigator.locks
+				.request(name, { signal: AbortSignal.timeout(wait) }, () => {
+					resolve(true);
+					return new Promise<never>(() => undefined);
+				})
+				.catch(() => resolve(false));
+		}),
+};
+
+export const copyText =(text: string) => navigator.clipboard.writeText(text);
 
 export const webEntropy: Entropy = {
 	bytes: count => crypto.getRandomValues(new Uint8Array(count)),
