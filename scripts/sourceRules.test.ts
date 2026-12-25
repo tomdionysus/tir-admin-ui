@@ -43,11 +43,36 @@ describe("the source", () => {
 });
 
 describe("the root rule", () => {
-	it.each(['<a href="/topics">', "<img src={'/logo.svg'} />", '<form action="/session">', "background: url(/bg.png);", 'src: url("/r.woff2");'])("catches %s", line => {
+	it.each([
+		'<a href="/topics">',
+		"<img src={'/logo.svg'} />",
+		'<form action="/session">',
+		"background: url(/bg.png);",
+		'src: url("/r.woff2");',
+		'await fetch("/api/v1/topics");',
+		"request.open('GET', '/api/v1/topics');",
+		'const url = new URL("/session");',
+		'const plugin = await import("/plugin.js");',
+		"new EventSource(`/events`);",
+		'new WebSocket("/stream");',
+		'location.href = "/signed-on";',
+		'window.location = "/";',
+		'location.assign("/x");',
+		'location.replace("/x");',
+	])("catches %s", line => {
 		expect(assumesRoot(line)).toBe(true);
 	});
 
-	it.each(['<a href="topics">', '<Link to="/topics">', 'api.get("/api/v1/topics")', "background: url(bg.png);", '<a href="#top">'])("leaves %s alone", line => {
+	it.each([
+		'<a href="topics">',
+		'<Link to="/topics">',
+		'api.get("/api/v1/topics")',
+		"background: url(bg.png);",
+		'<a href="#top">',
+		'new URL("/", base)',
+		"fetch(`${apiBase}/api/v1/topics`)",
+		'import("./plugin.js")',
+	])("leaves %s alone", line => {
 		expect(assumesRoot(line)).toBe(false);
 	});
 });
