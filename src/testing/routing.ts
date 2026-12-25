@@ -15,6 +15,8 @@
 // fallback by extension or a decoding front door would break; and the project's own ways to tell a
 // screen is drawn, follow a link, and sign out and on. Each throws a RoutingError saying what broke.
 
+import { segmentOf } from "../lib/paths";
+
 export class RoutingError extends Error {}
 
 // What the checks ask of a browser page.
@@ -27,11 +29,13 @@ export type RoutedPage = {
 export type RoutingCase<P extends RoutedPage> = {
 	// The admin's base, absolute, ending "/", with a path that is not "/".
 	base: string;
-	// Screens under the base, as sent: one dotted name, one trailing dot, one encoded slash at least.
+	// Screens under the base, as sent: one dotted name, one trailing dot, one encoded slash and one
+	// spelt name ("~.") at least.
 	deep: string[];
-	// Resolves once `screen` (one of `deep`, `followed`, or "" for the base's own screen) is drawn;
-	// rejects if it is not.
-	shows(page: P, screen: string): Promise<void>;
+	// Resolves once `screen` (one of `deep`, `followed`, or "" for the base's own screen) is drawn,
+	// showing `names`, its segments decoded and read back ("zones/~." shows "zones" and "."); rejects
+	// if it is not.
+	shows(page: P, screen: string, names: string[]): Promise<void>;
 	// From the base's own screen, follows a link inside the admin.
 	follow(page: P): Promise<void>;
 	// Where that link goes, under the base.
@@ -59,11 +63,13 @@ function valid<P extends RoutedPage>(routes: RoutingCase<P>): void {
 	if (!segments.some(segment => segment.includes(".") && !segment.endsWith("."))) throw new RoutingError("the deep screens need a dotted name, such as a.b");
 	if (!segments.some(segment => segment.length > 1 && segment.endsWith("."))) throw new RoutingError("the deep screens need a trailing dot, such as example.com.");
 	if (!routes.deep.some(screen => /%2F/i.test(screen))) throw new RoutingError("the deep screens need an encoded slash, %2F");
+	if (!segments.some(segment => /^~+\.{0,2}$/.test(decodeURIComponent(segment)))) throw new RoutingError('the deep screens need a spelt name, such as "~." for "."');
 }
 
 async function drawn<P extends RoutedPage>(page: P, routes: RoutingCase<P>, screen: string, how: string): Promise<void> {
+	const names = screen === "" ? [] : screen.split("/").map(segment => segmentOf(decodeURIComponent(segment)));
 	try {
-		await routes.shows(page, screen);
+		await routes.shows(page, screen, names);
 	} catch (cause) {
 		throw new RoutingError(`${how}: "${screen}" is not drawn (${cause instanceof Error ? cause.message : String(cause)})`);
 	}

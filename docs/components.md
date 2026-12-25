@@ -145,15 +145,19 @@ The checks hold for a user app as much as for an admin. An app with no sign-on s
 `session: "none"`, and the two sign-on checks are left out; an admin always has one.
 
 `page` is anything with `goto`, `reload` and `url`; Playwright's `Page` fits. `routes` gives the
-base, the deep screens (at least one dotted name, one trailing dot and one `%2F`, or the checks
-refuse to run), and the project's own ways to see a screen drawn, follow a link, see the not-found
-screen, and sign out and on. A failure is a `RoutingError` saying what broke.
+base, the deep screens (at least one dotted name, one trailing dot, one `%2F` and one spelt name
+such as `~.`, or the checks refuse to run), and the project's own ways to see a screen drawn, follow
+a link, see the not-found screen, and sign out and on. `shows` is handed the screen's names, decoded
+and read back (`zones/~.` shows `zones` and `.`), and must see them on the page: a plugin that forgets
+`segmentOf` fails there. A failure is a `RoutingError` saying what broke.
 
 ```ts
 await checkRouting(page, {
 	base: `${server}/zones-admin/`,
-	deep: ["zones/example.com.", "zones/0%2F25.2.0.192.in-addr.arpa.", "keys/a.b"],
-	shows: (page, screen) => page.getByTestId(`screen:${screen}`).waitFor(),
+	deep: ["zones/example.com.", "zones/0%2F25.2.0.192.in-addr.arpa.", "zones/~.", "keys/a.b"],
+	shows: async (page, screen, names) => {
+		await page.getByTestId("screen").and(page.getByText(names.at(-1) ?? "Zones")).waitFor();
+	},
 	follow: page => page.getByRole("link", { name: "Zones" }).click(),
 	followed: "zones",
 	notFound: page => page.getByRole("heading", { name: "Not found" }).waitFor(),
