@@ -79,7 +79,17 @@ Builds and tests go on a claimed Pi, not the Mac.
     - an unknown screen showing the not-found screen;
     - a sign-on from a hard link.
     A project without it does not merge admin work after the trial.
-  - Since draft 6 (with the coordinator now):
+  - **Accepted by the coordinator (2026-12-25).** Builds start after the trial, the library first.
+    Asked Tir Admin whether the library may build the shell on its branch during the trial; the
+    shell waits for that answer. Tell Tir Admin when the shell, the path helper, the source check
+    and checkRouting are on a commit others can use.
+    - The console reads the manifest's leading-slash form in 0.1 and refuses it from 0.2.0, for
+      "entry" and "password" alike, which the standalone host reads too.
+    - "..." is an ordinary segment; only "", "." and ".." are refused.
+    - A method other than GET or HEAD on a screen's path answers 405.
+    - %2F passing HAProxy and Aonbharr is not shown yet (Tir Admin tries it on the trial): never
+      state it as fact in the docs.
+  - Since draft 6:
     - the placeholder is `%TIR_ADMIN_BASE%`;
     - "signed-on" is a reserved screen name under every base: Lugh returns to
       `<origin><base>signed-on`, and logout goes to `<origin><base>`;
