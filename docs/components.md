@@ -118,9 +118,12 @@ class LirApi extends ApiClient {
 
 For a standalone UI. `lughSignInUrl` answers where to send the browser, and keeps what the way back
 needs in the storage it is given. Given a step-up's `{ acr, maxAge }`, it asks Lugh for that level and a sign-on no older than that.
-`finishLughSignIn`, on the page Lugh returns to, answers a
-`LughCode` for the service's back end to exchange, or an `error`. `challengeOf` is the PKCE challenge
-alone.
+Its fifth argument is the path the person asked for, as it was encoded. What it keeps is keyed by the
+return address (`<origin><base>signed-on`), so two admins on one origin never meet.
+`finishLughSignIn(search, storage, redirectUri)`, on the page Lugh returns to, answers a `LughCode`
+(the code, the verifier, and `returnTo`: the path asked for if it is under the base, else the base),
+or an `error`. A query whose state it never made shows nothing of itself, Lugh's refusal included.
+`challengeOf` is the PKCE challenge alone.
 
 ## Routing, and the checks every admin runs
 

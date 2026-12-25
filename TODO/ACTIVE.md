@@ -40,77 +40,43 @@ Builds and tests go on a claimed Pi, not the Mac.
   - `docs/components.md` and the Roboto part of `docs/using.md` are updated.
   - Routing (below): `scripts/sourceRules.ts`'s `assumesRoot` and `routingFaults`, and the shared
     harness `src/testing/routing.ts` (exported as `tir-admin-ui/testing/routing`), each red first.
-  - Red, not yet green: `src/lib/paths.test.ts` (1679a45), for `pathFrom` (segments encoded, "",
-    "." and ".." refused, "..." allowed), `readBase` (the meta's base checked: missing, unfilled
-    `%TIR_ADMIN_BASE%`, malformed, dot segments, not a prefix of the address) and `basePathOf`.
+  - Since then, each red then green, untested (pairs for the gate to show red, then green):
+    - `src/lib/paths.ts`: `pathFrom`, `readBase`, `basePathOf` (1679a45 / cd59980), and G's
+      spelling with its reading half `segmentOf` (6c97cbc / 8816131);
+    - `checkRouting`: `forgedSignOn` and `session: "none"` (3acf25c / 7c547b9), and a spelt deep
+      screen drawn as its real name, `shows(page, screen, names)` (cdafb5e / 008cb90);
+    - `lughSignIn`: kept under a key carrying the return address, `returnTo` checked under the
+      base, nothing shown from a query with another state (5eb65e1 / d52aaa9).
+      `finishLughSignIn` now takes `redirectUri` (to go in 0.1.8's notes).
 - Next, in order (the coordinator's yes of 2026-12-25 to build now on this branch, unmerged and
   untagged, red first, counts to it; Pi runs keep their place, never ahead of the trial's builds):
-  1. `src/lib/paths.ts` green, then the shell's base port (a real adapter reading the meta and
-     `location.pathname`, and a fake).
-  2. The shared standalone host (item 3) on it, then a real-router test of %2F, a trailing dot and a
-     trailing slash through `checkRouting` under Playwright Test 1.66.1.
-  3. All of it must work for a user app that is not hosted in the admin shell (the maintainer,
-     2026-12-25, through the coordinator): the path helper and the harness take nothing from
-     `PluginHost`, and the fallback rules are written for any app.
-  4. When the wait wakes: `npm ci`; each red shown red at its commit (250662b, 0ee70e5, e572e4b,
-     1679a45 and later ones); then `nice -n 19 npm run check` at the head with 2 workers. Fix, release
-     the claim, send the counts to the coordinator and Tir Admin.
+  1. The host's session core, `src/host/`, behind ports: tokens in sessionStorage under keys
+     carrying the base; a Web Lock named by a random id kept beside them, a copy (another tab still
+     holds it after a short wait) dropping its tokens unrevoked and signing on afresh; a mark around
+     each refresh, a page that finds it not using that refresh token; sign-out revoking at Lugh and
+     clearing. Four facts asked of Tir Admin (Dannan's password sign-on; Lugh's token grants and
+     revocation as a public client; the lock's wait, 500 ms proposed): behind interfaces until
+     answered.
+  2. The shell's base port (reads the meta and `location.pathname`, refuses with one fixed line),
+     the `signed-on` screen, and the host whole (item 3).
+  3. Playwright Test 1.66.1 in the library: `checkRouting` over a served build at a base not "/",
+     and the shell's own tests: a duplicated tab, both refreshing, neither signed out; a reload while
+     a refresh is held back, still on the screen; an ordinary reload not redirecting.
+  4. When the wait wakes: `npm ci`; each red at its commit; then `nice -n 19 npm run check` at the
+     head with 2 workers. Fix, release, send the counts to the coordinator and Tir Admin.
   5. Tell Tir Admin when the shell, the path helper, the source check and checkRouting are on a
      commit others can use.
-- Open: the coordinator has not ruled on G (spelling "", ".", ".." and names starting "~" with one
-  "~" in place of refusing them). I told Tir Admin it is sound, with three additions: spell then
-  encode, decode then unspell; the server's half in Dannan's kit; checkRouting to require a spelled
-  segment. Until it rules, `pathFrom` refuses.
-- **Routing (the maintainer, 2026-12-25, relayed by the coordinator, replacing his "just domain"
-  answer and the coordinator's index.html exception):** "Proper grown up RESTful paths, no
-  amateur-hour hash or query routing, real paths, path base injection (that's what the admin shell
-  is for), refreshes work properly, hard linking works properly. No exceptions."
-  - The base design, written by Tir Admin from my draft: `../tir-admin/build/designs/admin-base.md`
-    (draft 4, read only). I said yes, with one correction: only the reserved names may answer
-    anything but the page, so a file never shadows a screen. It goes to the coordinator as one text,
-    and Dannan's kit change for 0.17.0 comes from it. **Nothing is built on it before the coordinator
-    accepts it.**
-    - The server fills the base into the page's meta tag, stylesheet address and entry address. The
-      shell reads it through a port and refuses one that is missing or wrong. basePath is the base
-      less its slash, and apiBase is origin plus that.
-    - The fallback answers the page for any path under the base except the reserved names.
-    - Screens may hold dots, a trailing dot and %2F.
-    - Sign-on returns to the address asked for. Session keys carry the base.
-  - The source check (the coordinator's enforcement, item a) fails:
-    - addresses the browser sees that start with "/": href, src, action, CSS url(), fetch,
-      XMLHttpRequest, import(), EventSource, WebSocket, a URL with no base, location;
-    - hash routers and hash routes;
-    - a fixed basename;
-    - a browser router not on `basePath`.
-    It allows paths given to the router or the API client, and every query (paging, filters, sort).
-    Pages (`.html`) are checked too, with an HTML header form.
-  - The shared harness (item b) runs `checkRouting` over the built admin served under a base that is
-    not "/". It checks:
-    - a hard link, a refresh and a trailing slash, over a dotted name, a trailing dot and a %2F;
-    - a link within;
-    - an unknown screen showing the not-found screen;
-    - a sign-on from a hard link.
-    A project without it does not merge admin work after the trial.
-  - **Accepted by the coordinator (2026-12-25).** Other projects build after the trial; the library
-    builds now on its branch (the coordinator's yes, the same day).
-    - The console reads the manifest's leading-slash form in 0.1 and refuses it from 0.2.0, for
-      "entry" and "password" alike, which the standalone host reads too.
-    - "..." is an ordinary segment; only "", "." and ".." are refused.
-    - A method other than GET or HEAD on a screen's path answers 405.
-    - %2F passing HAProxy and Aonbharr is not shown yet (Tir Admin tries it on the trial): never
-      state it as fact in the docs.
-  - Since draft 6:
-    - the placeholder is `%TIR_ADMIN_BASE%`;
-    - "signed-on" is a reserved screen name under every base: Lugh returns to
-      `<origin><base>signed-on`, and logout goes to `<origin><base>`;
-    - the path asked for is kept in sessionStorage under Lugh's state, checked to be under the
-      base, and put in place after the exchange;
-    - the path helper refuses a segment that is empty, "." or "..", which encodeURIComponent leaves
-      as it is.
-  - The browser test runner for every project's routing checks is Playwright Test, pinned to
-    1.66.1 (Decisions).
-  - Withdrawn: the "-" marker, the "just domain" rule's index.html exception, and the manifest-base
-    helpers (`manifestBase`, `fromManifest`, `pathOf`). `besideModule` stays.
+- **Routing (the maintainer, 2026-12-25):** "Proper grown up RESTful paths, no amateur-hour hash or
+  query routing, real paths, path base injection (that's what the admin shell is for), refreshes
+  work properly, hard linking works properly. No exceptions." It covers user apps too.
+  - The design is accepted by the coordinator: `../tir-admin/docs/admin-base.md` (Tir Admin's, read
+    only). Items 10 and 11 hold the host's rules: tokens, Lugh's included, in sessionStorage for the
+    tab (the maintainer); `signed-on` reserved; the duplicated tab and the lost refresh. User apps
+    follow items 1 to 3, 7, 8, 10 and 11.
+  - %2F passing HAProxy and Aonbharr is not shown yet (Tir Admin tries it on the trial): never state
+    it as fact in the docs.
+  - Withdrawn: the "-" marker, the index.html exception, and the manifest-base helpers.
+    `besideModule` stays.
 
 Order, 1 to 5:
 
@@ -285,6 +251,19 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
 - 2026-12-25 (the maintainer, by the question tool, through the coordinator): **the routing rule
   covers user apps too**, so the path helper, the fallback rules and the harness work for an app not
   hosted in the admin shell. Reason: his rule says "No exceptions".
+- 2026-12-25 (the coordinator, relayed by Tir Admin): **G, the narrower form**: a name matching
+  `^~*\.{0,2}$` is written with one more "~", and a decoded value matching `^~+\.{0,2}$` loses one.
+  Reason: "", "." and ".." cannot stand in a path, and the wider form would make an old call for
+  "~bob" reach "bob". Checked one-to-one here and by Tir Admin over 1093 names.
+- 2026-12-25 (the maintainer, relayed by the coordinator): **sessionStorage for all tokens, Lugh's
+  included**, with no redirect on an ordinary reload. The coordinator accepted item 10's handling of
+  a duplicated tab and a lost refresh (the maintainer may still overrule it).
+- 2026-12-25 (this session): **`finishLughSignIn` shows nothing from a query whose state it never
+  made**, Lugh's refusal included. Reason: anyone can write `?error_description=...`, and item 10
+  says the shell shows nothing from such a query.
+- 2026-12-25 (this session): **`checkRouting` takes `session: "none"`, said in so many words**, for
+  a user app with no sign-on. Reason: an optional field would let an admin skip the sign-on checks
+  by leaving it out.
 - 2026-12-25 (the coordinator): **the library builds the shell now**, on `feature/one-look`,
   unmerged and untagged, while the trial runs. Reason: every admin project builds on it.
 - 2026-12-25 (the coordinator): **queries are not routes and are not checked**. Paging, filters and
