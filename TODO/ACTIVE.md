@@ -32,13 +32,17 @@ Builds and tests go on a claimed Pi, not the Mac.
     - `Heading` with children;
     - `refusedText`, `Shown`, `Copyable`, `readScopes` and `whenMs` exported;
     - sections with `sections` (a second level, through `SubNavBar`);
-    - `AdminShell`'s `pinned`.
+    - `AdminShell`'s `pinned`;
+    - the frame, `layout/Frame.tsx`: `FrameBar`, `FrameEnded`, `FramePage` (cards are markup),
+      shaped from the console's `ConsoleBar`, `Notice` and `ended` line, router-agnostic.
+  - Tests for all of it in `src/components/oneLook.test.tsx` (theme by computed style, the light
+    set, FormDialog, Heading, the blocks, the second level, the frame).
   - `docs/components.md` and the Roboto part of `docs/using.md` are updated.
-- Still to do in items 1 and 4:
-  - tests for each new component (red first, where it is a fix);
-  - React components for the frame (bar, ended line, page, cards), shaped from the console's
-    `ConsoleBar`, `Notice` and the `ended` line in `ServiceScreen` (read in `../tir-admin`);
-  - tell Tir Admin that the frame is ready to move onto.
+- Next, in order:
+  1. Run the gate on the Pi when the wait wakes (`npm ci`, then `nice -n 19 npm run check` with 2
+     workers). Fix what fails, then release the claim.
+  2. Tell Tir Admin and the coordinator that items 1 and 4 are green, with the commit.
+  3. When the coordinator answers, build the base path (item 2), then the shared host (item 3).
 - **The base path: design agreed with Tir Admin, now before the coordinator. Build nothing of it
   until the coordinator answers.** The rules:
   - The marker is "/-/". The base is everything before the first "/-/", or before a final "/-".
@@ -47,7 +51,10 @@ Builds and tests go on a claimed Pi, not the Mac.
     query and the fragment.
   - `basePath` is `<base>-`, and `apiBase` is the origin plus the base, less its last "/".
   - Every address made starts with `location.origin`. Reason: `//evil.example/-/x` would otherwise
-    load a script from another site. This needs a test, shown red first.
+    load a script from another site. This needs a test, shown red first. A leading run of "/" is
+    collapsed to one, and the corrected address is put in place with `history.replaceState`
+    (origin, path, query and fragment) before the entry loads, or the router's basename would not
+    match. This needs a test that such an address opens its route.
   - One fixed loader text for every page, so one hash, with the entry named in `data-entry`.
   - If the entry fails to load, one fixed line says there is no page at this address. Reason:
     Aonbharr's fallback serves the page for every path.

@@ -45,6 +45,7 @@ function Topics() {
 | `Preformatted` | A log, a query, a key and its value, kept as written | Scrolls sideways and within its own height; `wrap` wraps instead |
 | `Disclosure` | Something shown on asking | The browser's `details`; `open` to start open |
 | `SuggestInput` | A text input offering values as the person types | The browser's `datalist`; takes any value, and every input attribute but `list` |
+| `FrameBar`, `FrameEnded`, `FramePage` | What a host draws around a plugin: the console and a service's own page alike | Know no router: the host gives its own links (`name`, `nav`). `FrameBar` keeps one height on every screen; `FrameEnded` says why the sign-on ended, with the way back; `FramePage` is a page with only a message, or a quiet `waiting` line. Cards are markup: `ul.cards` of `.card` |
 | `SubNavBar` | The open section's own sections; `AdminShell` has it already | A `Section` with `sections` has a second level, shown under the bar while it is open; one whose sections are all hidden is hidden. `AdminShell`'s `pinned` stays under the bar on every screen, a call in progress say |
 
 ## The screens every plugin shares
