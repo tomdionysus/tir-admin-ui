@@ -54,11 +54,21 @@ Builds and tests go on a claimed Pi, not the Mac.
      carrying the base; a Web Lock named by a random id kept beside them, a copy (another tab still
      holds it after a short wait) dropping its tokens unrevoked and signing on afresh; a mark around
      each refresh, a page that finds it not using that refresh token; sign-out revoking at Lugh and
-     clearing. Four facts asked of Tir Admin (Dannan's password sign-on; Lugh's token grants and
-     revocation as a public client; the lock's wait, 500 ms proposed): behind interfaces until
-     answered.
+     clearing. Red at 2f8991d; `src/host/session.ts` (`TabSession`) and the `Clock` and `Locks`
+     ports written green, untested. Next in it: the real adapters (`navigator.locks.request` with
+     `AbortSignal.timeout(wait)`, the clock) and fakes beside the others.
   2. The shell's base port (reads the meta and `location.pathname`, refuses with one fixed line),
-     the `signed-on` screen, and the host whole (item 3).
+     the `signed-on` screen, and the host whole (item 3), with Tir Admin's answers of 2026-12-25:
+     - Dannan: POST `<apiBase>/session` {username, password} gives {token, token_type, expires_unix_ms,
+       subject, name?, scopes}; no refresh; a 401 at any time means ask for the password again;
+       DELETE `<apiBase>/session` signs out. With no "name" the page shows the subject (the
+       coordinator's ruling): the host's tests cover an answer with no name.
+     - Lugh: POST `<issuer>/oauth2/token`, a form with client_id and no secret; refresh tokens
+       rotate on every use, and a scope must never be asked for on a refresh (Lugh spends the token
+       first); the id_token from the first exchange is kept for logout's id_token_hint. Revoke at
+       `<issuer>/oauth2/revoke` (token, client_id), then clear, then go to `<issuer>/oauth2/logout`;
+       a failed revoke holds nothing up. The console's `src/signon/lughSignOn.ts` is the reference.
+     - The reload test prints how long the lock's wait really was, in all three browsers on a Pi.
   3. Playwright Test 1.66.1 in the library: `checkRouting` over a served build at a base not "/",
      and the shell's own tests: a duplicated tab, both refreshing, neither signed out; a reload while
      a refresh is held back, still on the screen; an ordinary reload not redirecting.
@@ -251,6 +261,12 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
 - 2026-12-25 (the maintainer, by the question tool, through the coordinator): **the routing rule
   covers user apps too**, so the path helper, the fallback rules and the harness work for an app not
   hosted in the admin shell. Reason: his rule says "No exceptions".
+- 2026-12-25 (Tir Admin): **the lock's wait is 500 ms, an option given to the session through its
+  constructor**, asked for with a timeout rather than asked once whether free. Reason: an ordinary
+  reload goes on the moment the old page lets go; 500 is a guess, so the reload test measures it.
+  The cost of too short a wait is one redirect to the same screen, never a sign-out.
+- 2026-12-25 (the coordinator, relayed by Tir Admin): **POST /session may leave out "name"; the page
+  then shows the subject**, and the host's tests cover it.
 - 2026-12-25 (the coordinator, relayed by Tir Admin): **G, the narrower form**: a name matching
   `^~*\.{0,2}$` is written with one more "~", and a decoded value matching `^~+\.{0,2}$` loses one.
   Reason: "", "." and ".." cannot stand in a path, and the wider form would make an old call for

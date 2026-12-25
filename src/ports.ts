@@ -31,6 +31,19 @@ export interface Events extends Timer {
 	chance(): number;
 }
 
+export interface Clock {
+	// Milliseconds since the Unix epoch.
+	now(): number;
+}
+
+// The browser's Web Locks, as the host's sign-on uses them.
+export interface Locks {
+	// Takes the lock `name` and holds it until the page closes; answers false if another page still
+	// holds it once `wait` milliseconds have passed. It goes on the moment the lock comes free, so an
+	// ordinary reload, whose old page lets go late, waits no longer than it must.
+	hold(name: string, wait: number): Promise<boolean>;
+}
+
 export interface Entropy {
 	bytes(count: number): Uint8Array<ArrayBuffer>;
 	sha256(text: string): Promise<Uint8Array<ArrayBuffer>>;
