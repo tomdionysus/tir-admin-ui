@@ -7,19 +7,77 @@ and the tags (2026-12-14, the maintainer's yes given here and the coordinator's)
 its gate are in `COMPLETED.md`. Every commit and tag was rewritten to Tom Cully <mail@tomcully.com>
 on 2026-12-14 (Decisions).
 
-Nothing in progress. Tir Admin's develop is 5cc9d38 (its history was rewritten on 2026-12-14 too;
-its ids noted before then are stale). The coordinator has "honour max_age and acr_values" on its
-list for Lugh.
+**In progress: one look (the maintainer's ruling of 2026-12-25, relayed by the coordinator and
+Tir Admin).** Admin interfaces are containers for their plugin, combinable in the console, on this
+library, with no visual jarring between them, and indifferent to the path they are served under.
+Work goes on branch `feature/one-look`, not yet made. No tag without the coordinator's yes and the
+maintainer's. Builds and tests go on a claimed Pi, not the Mac. Order, 1 to 5:
 
-Next, in order:
+1. **Theme.**
+   - `color-scheme` set.
+   - Links, the focus ring and `strong` move into the library; the reset stops removing bold.
+   - `textarea` gets a style.
+   - Type sizes and spacing become role-named tokens.
+   - Roboto is carried as `fonts.css` plus woff2, loaded by the page, since `@font-face` does nothing
+     in a shadow root.
+   - The console's bar, cards and notices come in at one base size of 14px (was 13px; say so in the
+     tag's notes).
+   - **Dark and light** (the maintainer): a light set beside the dark, chosen by
+     `prefers-color-scheme`, all through the tokens.
+2. **Run-time base path** (the maintainer: "run-time base path handling and that should be in the
+   common lib").
+   - Every admin works under any path prefix and at a host's root.
+   - The library offers helpers that build assets, API calls and links from the base.
+   - Tir Admin's rule: a service's base is the URL the manifest was found at, with
+     `/.well-known/tir-admin.json` removed; an entry or "password" without a leading slash resolves
+     against it.
+   - Owed to Tir Admin before building: one way, for the shared host and the console alike, to find
+     the base on a reload of a deep address before any script loads, checked against the console's
+     hash-pinned CSP.
+   - A path in the console's address list or the manifest's entry is a contract change, which Tir
+     Admin takes to the coordinator.
+3. **One standalone host for every service.**
+   - It mounts the plugin's own module by `mount(root, host)`.
+   - The plugin always draws `AdminShell` embedded. The host draws the wordmark, the account,
+     sign-out and a line saying why the session ended.
+   - Two sign-ons only: Dannan's `POST /session` (bearer token), and Lugh where issuers are
+     configured. No token field and no token in a page's files.
+   - The token is kept in `sessionStorage` for the tab: a reload stays signed in, and closing the tab
+     signs out (the maintainer, 2026-12-25). The strict CSP that makes this safe is kept.
+   - No host name in code.
+   - `docs/using.md` is rewritten for it; `docs/plugins.md` is Tir Admin's.
+4. **Components**, taken:
+   - `Heading` with a place for a screen's own buttons, and `Shown` exported (both in
+     `src/screens/Reading.tsx`). This also covers the loading-and-error state and the refused text.
+   - a preformatted block;
+   - overflow-wrap in table cells;
+   - an input with suggestions;
+   - a field list for a table cell, with a pill beside a value;
+   - details as a component;
+   - a second level of sections;
+   - a shell slot shown on every screen;
+   - a dialog holding a form;
+   - `whenMs` exported.
+   Refused, and accepted by the coordinator: Lugh's QR symbol and recovery-code grid (its account page
+   leaves the admin, and only Lugh asked).
+5. **The style check**: one script here, run by each project at its pinned tag and by the console,
+   with an exceptions file and a computed-style browser helper (Tir Admin's proposal, in its message of
+   2026-12-25).
 
-1. Answer Tir Admin and anything its users find, red first.
-2. Take "No service does yet" out of `LLMS.yaml` when Lugh's use is public. Waits on Lugh's session.
+The gate on the Pis:
+- Tir Admin found Node 24.23.0 and Playwright's chromium-1260 on saturn, neptune and mars. Check that
+  this library's Playwright uses that build.
+- The coordinator's order: a build dependency goes on all four Pis (one core claimed while
+  installing), with the list sent for its tally. Jupiter is down; do it when it returns.
+- If Chromium will not run on a Pi, tell the coordinator before choosing anything else.
 
-Planned for 0.1.8, everything there is (no descope proposed):
+Tir Admin's develop is 5cc9d38 (its ids from before 2026-12-14 are stale). The coordinator has
+"honour max_age and acr_values" on its list for Lugh. Still open: take "No service does yet" out of
+`LLMS.yaml` when Lugh's use is public (waits on Lugh's session).
 
-- Whatever Tir Admin's console, Lugh, Ilmarinen, tomcully.com or the cluster dashboard need from the
-  library as they move onto it, when they ask. Nothing asked for yet.
+Planned for 0.1.8, everything there is (no descope proposed): the one-look work above, and whatever
+the console, Lugh, Ilmarinen, tomcully.com or the cluster dashboard ask for as they move onto the
+library.
 
 Who uses it: the console, on 0.1.6 until it takes 0.1.7; Lugh's dashboard, with 0.1.5 on its
 `develop`, not public yet. Ilmarinen, tomcully.com and the cluster dashboard plan to move after their
@@ -109,6 +167,17 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
 - **Its name, its place and that it starts from a copy of Lugh's admin UI** (the maintainer,
   2026-12-10).
 - **The tagline "The Administration Component Library", and Node 24** (the maintainer, 2026-12-10).
+- 2026-12-25, the maintainer's answers on the admin shape:
+  - **Dark and light themes.**
+  - **Base path handled at run time, in this library.**
+  - **The standalone host keeps the token in `sessionStorage`**, chosen over signing in again on each
+    reload. Reason: a reload should not sign the user out.
+- 2026-12-25 (this session): **no contract change** for sections, the shell slot or the host. All
+  three sit on the plugin's side of `PluginHost`.
+- 2026-12-25 (this session): **one base size of 14px**, the console's. These screens mostly live in
+  the console.
+- 2026-12-25 (this session): **tokens named by role**, never by colour, so the light set redefines
+  only values.
 - **Fix the 401s, the limits and the deadlines before 0.1.0** (the maintainer, 2026-12-10). Reason: the
   console pins the tag, so each later fix costs a new one.
 - **Public on GitHub, with the history cleaned first** (the maintainer, 2026-12-10). Reason: the console
