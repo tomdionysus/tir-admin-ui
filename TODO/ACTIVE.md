@@ -65,10 +65,19 @@ Builds and tests go on a claimed Pi, not the Mac.
        `docs/trial-ended` says;
      - after the maintainer's ruling on the error table (2026-12-26): `ApiError.made` ("no" or
        "maybe") and `evidence` (a2360de / e18605b), and `retryAfterMs` from 429's `retry_after_ms`
-       (e68827b / 6527b1c).
-     Next here: a change takes any 2xx as success, a 200 with a body and one with none included
-     (the coordinator: a merged change short of its spread answers 200 with a body, not 204);
-     then, when Dannan names them, handing the held and sought figures to the screen.
+       (e68827b / 6527b1c);
+     - any 2xx is success, with a JSON body or none (57764ff / 0c7f330);
+     - Tir Admin's review: `made` "no" only for a 4xx or a 5xx busy or unavailable, so a 2xx not
+       JSON is "maybe"; `madeOf(error)` answering "maybe" for anything not an `ApiError`
+       (fe3cac1 / e002196).
+     **In hand:** a merged change short of its spread (names fixed by Dannan's kit through the
+     coordinator: header `Tir-Spread: held=<n>, sought=<m>`, top-level body field
+     `"spread": {"held", "sought"}`, on a 200 or 201, a success). Red at 84011e0
+     (`src/lib/apiSpread.test.ts`, and `Messages`' `spread` in `components.test.tsx`). Green to
+     write: `ApiClient.changeVersioned` handing back `Versioned.spread` (the body's, else the
+     header's; whole numbers only), a body holding `spread` alone answering no value, and
+     `spreadText` plus `Messages`' `spread`. Then docs/components.md, and tell Tir Admin and the
+     coordinator.
   2. The shell's base port (reads the meta and `location.pathname`, refuses with one fixed line),
      the `signed-on` screen, and the host whole (item 3), with Tir Admin's answers of 2026-12-25:
      - Dannan: POST `<apiBase>/session` {username, password} gives {token, token_type, expires_unix_ms,
@@ -399,6 +408,20 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
   ref by ref; the repo's `user.email` is set so it holds.
 - 2026-12-13: a code edit is made with the Edit tool, not a script (the maintainer's hook); this
   session slipped, and keeps to it from here.
+- 2026-12-26: any 2xx is a change's success, with a JSON body or none (the coordinator). Reason: a
+  merged change short of its spread answers 200 with a body where it would answer 204, and a caller
+  insisting on 204 would call that success a failure.
+- 2026-12-26: `made` is "no" only after a 4xx, or a 5xx busy or unavailable; anything else is
+  "maybe". `madeOf(error)` answers "maybe" for an error that is not an `ApiError` (a lost
+  connection, broken JSON, an abort), rather than wrapping them. Reason (Tir Admin's review): a 2xx
+  not JSON was "no" and invited a second try of a change most likely made; one function lets a
+  screen ask once, and an asker's abort keeps its own type.
+- 2026-12-26: the spread is handed back beside the value (`Versioned.spread`), read from the body's
+  top-level `spread`, else the `Tir-Spread` header; a body holding `spread` alone is no value.
+  Reason: the coordinator's order (body first, header as fallback), and Tir Admin's note that a
+  change typed as answering nothing would otherwise get `{ spread }` as its value. No resource has
+  a top-level `spread` of its own (Tir Admin, with the coordinator to confirm), so a resource keeps
+  it in its value untouched.
 
 ## Open
 
