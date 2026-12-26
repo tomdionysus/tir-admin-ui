@@ -70,14 +70,11 @@ Builds and tests go on a claimed Pi, not the Mac.
      - Tir Admin's review: `made` "no" only for a 4xx or a 5xx busy or unavailable, so a 2xx not
        JSON is "maybe"; `madeOf(error)` answering "maybe" for anything not an `ApiError`
        (fe3cac1 / e002196).
-     **In hand:** a merged change short of its spread (names fixed by Dannan's kit through the
-     coordinator: header `Tir-Spread: held=<n>, sought=<m>`, top-level body field
-     `"spread": {"held", "sought"}`, on a 200 or 201, a success). Red at 84011e0
-     (`src/lib/apiSpread.test.ts`, and `Messages`' `spread` in `components.test.tsx`). Green to
-     write: `ApiClient.changeVersioned` handing back `Versioned.spread` (the body's, else the
-     header's; whole numbers only), a body holding `spread` alone answering no value, and
-     `spreadText` plus `Messages`' `spread`. Then docs/components.md, and tell Tir Admin and the
-     coordinator.
+     - a merged change short of its spread (names from Dannan's kit through the coordinator:
+       header `Tir-Spread: held=<n>, sought=<m>`, top-level body field `"spread"`, on a 200 or 201,
+       a success): `changeVersioned` answering `Versioned.spread`, the body's else the header's,
+       whole numbers only; a body of `spread` alone as no value; `spreadText` and `Messages`'
+       `spread` (84011e0 / 55024c8).
   2. The shell's base port (reads the meta and `location.pathname`, refuses with one fixed line),
      the `signed-on` screen, and the host whole (item 3), with Tir Admin's answers of 2026-12-25:
      - Dannan: POST `<apiBase>/session` {username, password} gives {token, token_type, expires_unix_ms,
