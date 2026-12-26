@@ -32,8 +32,13 @@ Builds and tests go on a claimed Pi, not the Mac.
   bar's padding and the sub-sections' and pinned row's width keep to it.
 - **The gate at 9602447, on corvus-saturn (2 cores, released):** typecheck clean; the suite once,
   295 of 295 in 28 files. The gutter test red at 038de9d (2 failed, 15 px each).
-- Next: the 19 earlier red commits, each its test files once (queued); then ask, through the
-  coordinator, for the merge to develop and the 0.1.8 tag.
+- The 19 earlier red commits, each its test files once, on corvus-saturn (released): every one
+  red, by a missing export or module or by the wrong behaviour (250662b, 0ee70e5, e572e4b, 1679a45,
+  3acf25c, 5eb65e1, 6c97cbc, cdafb5e, 2f8991d, ba380ce, 006de57, 620f16b, a2360de, e68827b, 57764ff,
+  fe3cac1, 84011e0, 250d81b, 95f4cf6).
+- **Waiting on the coordinator and the maintainer:** the merge to develop and the 0.1.8 tag, asked
+  2026-12-26. On the yes: LLMS.yaml read whole, corrected and checked; the notes give the 14px base
+  (was 13px) and `finishLughSignIn`'s `redirectUri`.
 - Next, in order (the coordinator's yes of 2026-12-25 to build now on this branch, unmerged and
   untagged, red first, counts to it; Pi runs keep their place, never ahead of the trial's builds):
   1. The host's session core, `src/host/`, behind ports: tokens in sessionStorage under keys
