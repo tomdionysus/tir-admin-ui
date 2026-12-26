@@ -426,8 +426,10 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
   top-level `spread`, else the `Tir-Spread` header; a body holding `spread` alone is no value.
   Reason: the coordinator's order (body first, header as fallback), and Tir Admin's note that a
   change typed as answering nothing would otherwise get `{ spread }` as its value. No resource has
-  a top-level `spread` of its own (Tir Admin, with the coordinator to confirm), so a resource keeps
-  it in its value untouched.
+  a top-level `spread` of its own, so a resource keeps it in its value untouched. All three details
+  (none when the spread is reached, `spread` alone with no resource, no resource's own `spread`)
+  approved by the maintainer through the coordinator, 2026-12-26; a request of several writes
+  reports the one with the fewest held.
 - 2026-12-26: `AdminShell` says a short spread itself, watching the client in `ApiContext` through
   `watchSpread`, a subscription rather than one `onSpread` property. Reason (Tir Admin): each plugin
   makes its own client and the console never sees its answers, so only what every plugin mounts can
