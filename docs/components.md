@@ -123,9 +123,10 @@ class LirApi extends ApiClient {
 - A refusal is an `ApiError`, with the `status`, and the `code` and `message` the service gave as
   `{ "error": { "code", "message" } }`. `errorOf` makes any error a line of text. It also carries:
   - `made`: `"no"` after any 4xx (`no_majority` included) and after 503 `busy` or `unavailable`;
-    `"maybe"` after anything else, a code not known, or the client giving up (status 0, `timeout`).
-    After `"maybe"` a screen reads before letting anyone try again; that read may show a change not
-    yet safe.
+    `"maybe"` after anything else: another 5xx, a code not known, a 2xx that is not JSON, or the
+    client giving up (status 0, `timeout`). After `"maybe"` a screen reads before letting anyone try
+    again; that read may show a change not yet safe. `madeOf(error)` answers the same for any error a
+    change throws, and `"maybe"` for one that is not an `ApiError` (a lost connection, broken JSON).
   - `evidence`: the figures behind the refusal, as the service gave them (`reachable`, `needed`,
     `members`, `held`), each optional, for a person to judge by. Act on the code, never on these.
   - `retryAfterMs`: with `rate_limited`, when to try again, from `retry_after_ms` (a plugin cannot

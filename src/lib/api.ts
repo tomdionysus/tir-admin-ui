@@ -59,13 +59,19 @@ export class ApiError extends Error {
 	}
 
 	// Whether the change asked for was made: "no" after any refusal (4xx, no_majority included) and
-	// after busy or unavailable; "maybe" after any other failure, a code not known here, or the client
-	// giving up, when the screen reads before letting anyone try again.
+	// after 5xx busy or unavailable; "maybe" after anything else (another 5xx, a code not known here,
+	// a 2xx that is not JSON, the client giving up), when the screen reads before letting anyone try
+	// again.
 	get made(): "no" | "maybe" {
-		if (this.status === 0) return "maybe";
-		if (this.status < 500) return "no";
-		return NOT_MADE.has(this.code) ? "no" : "maybe";
+		if (this.status >= 400 && this.status < 500) return "no";
+		return this.status >= 500 && NOT_MADE.has(this.code) ? "no" : "maybe";
 	}
+}
+
+// Whether a change that threw `error` was made: a refusal's own word, and "maybe" for anything else
+// (a lost connection, broken JSON, an abort), since then nobody knows.
+export function madeOf(error: unknown): "no" | "maybe" {
+	return error instanceof ApiError ? error.made : "maybe";
 }
 
 function evidenceOf(value: unknown): Evidence | undefined {
