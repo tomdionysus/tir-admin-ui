@@ -118,7 +118,15 @@ class LirApi extends ApiClient {
     none, `NOT_HELD`: "This node holds a different version from the one you were looking at. Reload
     and try again." (The node may hold an older version as well as a newer one.)
 - A refusal is an `ApiError`, with the `status`, and the `code` and `message` the service gave as
-  `{ "error": { "code", "message" } }`. `errorOf` makes any error a line of text.
+  `{ "error": { "code", "message" } }`. `errorOf` makes any error a line of text. It also carries:
+  - `made`: `"no"` after any 4xx (`no_majority` included) and after 503 `busy` or `unavailable`;
+    `"maybe"` after anything else, a code not known, or the client giving up (status 0, `timeout`).
+    After `"maybe"` a screen reads before letting anyone try again; that read may show a change not
+    yet safe.
+  - `evidence`: the figures behind the refusal, as the service gave them (`reachable`, `needed`,
+    `members`, `held`), each optional, for a person to judge by. Act on the code, never on these.
+  - `retryAfterMs`: with `rate_limited`, when to try again, from `retry_after_ms` (a plugin cannot
+    read `Retry-After`).
 - Under a session cookie, a subclass overrides `ensureCsrf` to read the session and call `setCsrf`.
 - `onUnauthorised(acr, maxAge)` is called on a 401, with what a step-up challenge asked for, and `onForbidden`, with the error's code, on a 403.
 

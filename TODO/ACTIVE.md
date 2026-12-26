@@ -62,8 +62,13 @@ Builds and tests go on a claimed Pi, not the Mac.
      - the Overview's "You" card, the subject once when the name is null (006de57 / 1edbce8);
      - a change's `Guard`: text as `If-Match`, `{ held }` as `If-Held`, never both, `NOT_HELD`'s
        words when the service gives none (620f16b / 8b24b8c), as tir-admin's `docs/admin-api.md` on
-       `docs/trial-ended` says. The error table's 409, 500, 503 and 400 codes are with the
-       maintainer: nothing is coded against them until he rules.
+       `docs/trial-ended` says;
+     - after the maintainer's ruling on the error table (2026-12-26): `ApiError.made` ("no" or
+       "maybe") and `evidence` (a2360de / e18605b), and `retryAfterMs` from 429's `retry_after_ms`
+       (e68827b / 6527b1c).
+     Next here: a change takes any 2xx as success, a 200 with a body and one with none included
+     (the coordinator: a merged change short of its spread answers 200 with a body, not 204);
+     then, when Dannan names them, handing the held and sought figures to the screen.
   2. The shell's base port (reads the meta and `location.pathname`, refuses with one fixed line),
      the `signed-on` screen, and the host whole (item 3), with Tir Admin's answers of 2026-12-25:
      - Dannan: POST `<apiBase>/session` {username, password} gives {token, token_type, expires_unix_ms,
@@ -273,6 +278,11 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
   service knows whether an object is decided or merged, and web standard 1.5 forbids `If-Match`
   with a tag on a merged object. `NOT_HELD` says "a different version", not "a newer one", since the
   answering node may be behind.
+- 2026-12-26 (the maintainer, through the coordinator): **the error table stands**: 409 no_majority,
+  503 busy and unavailable not made; 500 internal, 503 timed_out and short_of_majority maybe made; a
+  tag in If-Match on a merged object is 400 invalid. The library answers `made` from the status and
+  code, treating any code it does not know at 5xx as "maybe". Reason: a screen must never invite a
+  second try of a change that may have landed.
 - 2026-12-26 (from the contract): **whoami's `name` is null, never left out**, so the shape stays
   strict; only POST /session may leave "name" out.
 - 2026-12-26 (the maintainer, through the coordinator): **questions go to Dannan, not to the
