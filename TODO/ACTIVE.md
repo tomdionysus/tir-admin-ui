@@ -74,7 +74,9 @@ Builds and tests go on a claimed Pi, not the Mac.
        header `Tir-Spread: held=<n>, sought=<m>`, top-level body field `"spread"`, on a 200 or 201,
        a success): `changeVersioned` answering `Versioned.spread`, the body's else the header's,
        whole numbers only; a body of `spread` alone as no value; `spreadText` and `Messages`'
-       `spread` (84011e0 / 55024c8).
+       `spread` (84011e0 / 55024c8); `onSpread`, telling the client's owner whichever call made
+       the change, Tir Admin's point that `change` alone would lose it (fc20635 / a42f0ce). The
+       host's shell shows it when the host is built.
   2. The shell's base port (reads the meta and `location.pathname`, refuses with one fixed line),
      the `signed-on` screen, and the host whole (item 3), with Tir Admin's answers of 2026-12-25:
      - Dannan: POST `<apiBase>/session` {username, password} gives {token, token_type, expires_unix_ms,
