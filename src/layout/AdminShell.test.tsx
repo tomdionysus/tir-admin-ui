@@ -5,10 +5,14 @@
 // Licensed under the GNU GPLv3 - see <https://www.gnu.org/licenses/gpl-3.0.html>
 //
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { spreadText } from "../components/Messages";
+import { ApiContext } from "../hooks/useApi";
+import { ApiClient } from "../lib/api";
+import { FakeTimer } from "../lib/fakeTimer";
 import { AdminShell } from "./AdminShell";
 
 afterEach(cleanup);
@@ -59,5 +63,32 @@ describe("AdminShell", () => {
 		);
 		fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
 		expect(signedOut).toHaveBeenCalledTimes(1);
+	});
+
+	// Each plugin makes its own client, and the console never sees its answers, so the shell every
+	// plugin mounts, hosted and standalone alike, says it (Tir Admin, 2026-12-26).
+	it("says above every screen, hosted and standalone, how far a change short of its spread has reached, until dismissed", async () => {
+		class Zones extends ApiClient {
+			put = () => this.change<unknown>("PUT", "/zones/a", { ttl: 60 });
+		}
+		const request = (async () => new Response(JSON.stringify({ name: "a" }), { status: 200, headers: { "Content-Type": "application/json", "Tir-Spread": "held=1, sought=3" } })) as typeof fetch;
+		for (const embedded of [false, true]) {
+			const api = new Zones(request, new FakeTimer(), "https://zones.test", async () => "t");
+			render(
+				<ApiContext value={api}>
+					<MemoryRouter>
+						<AdminShell brand="Dannan" sections={sections} scopes={[]} account={{ name: "root" }} embedded={embedded}>
+							<p>the screen</p>
+						</AdminShell>
+					</MemoryRouter>
+				</ApiContext>,
+			);
+			expect(screen.queryByText(spreadText({ held: 1, sought: 3 }))).toBeNull();
+			await act(() => api.put());
+			expect(screen.getByRole("status").textContent).toContain(spreadText({ held: 1, sought: 3 }));
+			fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+			expect(screen.queryByText(spreadText({ held: 1, sought: 3 }))).toBeNull();
+			cleanup();
+		}
 	});
 });

@@ -45,20 +45,24 @@ describe("a change short of its spread", () => {
 		expect(answer.spread).toEqual({ held: 1, sought: 3 });
 	});
 
-	it("tells the client's owner, whichever call made the change, so a person learns of it", async () => {
-		const told: unknown[] = [];
+	it("tells everyone watching, whichever call made the change, so a person learns of it", async () => {
+		const shell: unknown[] = [];
+		const screen: unknown[] = [];
 		const client = answering(200, { name: "a" }, { "Tir-Spread": "held=1, sought=3" });
-		client.onSpread = spread => told.push(spread);
+		client.watchSpread(spread => shell.push(spread));
+		const stop = client.watchSpread(spread => screen.push(spread));
 		expect(await client.plain()).toEqual({ name: "a" });
+		stop();
 		await client.put();
-		expect(told).toEqual([
+		expect(shell).toEqual([
 			{ held: 1, sought: 3 },
 			{ held: 1, sought: 3 },
 		]);
+		expect(screen).toEqual([{ held: 1, sought: 3 }]);
 		const reached = answering(204, undefined);
-		reached.onSpread = spread => told.push(spread);
+		reached.watchSpread(spread => shell.push(spread));
 		await reached.plain();
-		expect(told).toHaveLength(2);
+		expect(shell).toHaveLength(2);
 	});
 
 	it("has no spread when the change reached it, or the figures are not whole numbers", async () => {
