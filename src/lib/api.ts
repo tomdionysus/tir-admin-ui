@@ -34,15 +34,38 @@ export type Guard = string | { held: string };
 // older version as well as a newer one: one read from one node, changing through another.
 export const NOT_HELD = "This node holds a different version from the one you were looking at. Reload and try again.";
 
+// The figures behind a refusal (tir-admin's docs/admin-api.md, "Errors"), for a person to judge by:
+// `reachable`, `needed` and `members` with no_majority, `held`, `needed` and `members` with
+// short_of_majority. Every field is optional, and one not known here is kept.
+export type Evidence = Record<string, unknown>;
+
+// The 5xx codes that say a change was not made (the maintainer's ruling of 2026-12-26).
+const NOT_MADE = new Set(["busy", "unavailable"]);
+
 export class ApiError extends Error {
 	status: number;
 	code: string;
+	evidence: Evidence | undefined;
 
-	constructor(status: number, code: string, message: string) {
+	constructor(status: number, code: string, message: string, evidence?: Evidence) {
 		super(message);
 		this.status = status;
 		this.code = code;
+		this.evidence = evidence;
 	}
+
+	// Whether the change asked for was made: "no" after any refusal (4xx, no_majority included) and
+	// after busy or unavailable; "maybe" after any other failure, a code not known here, or the client
+	// giving up, when the screen reads before letting anyone try again.
+	get made(): "no" | "maybe" {
+		if (this.status === 0) return "maybe";
+		if (this.status < 500) return "no";
+		return NOT_MADE.has(this.code) ? "no" : "maybe";
+	}
+}
+
+function evidenceOf(value: unknown): Evidence | undefined {
+	return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Evidence) : undefined;
 }
 
 export function errorOf(error: unknown): string {
@@ -151,7 +174,7 @@ export class ApiClient {
 			const code: string = parsed?.error?.code ?? "unknown";
 			if (response.status === 403) this.onForbidden(code);
 			const fallback = code.endsWith(".not_held") ? NOT_HELD : response.statusText;
-			throw new ApiError(response.status, code, parsed?.error?.message ?? fallback);
+			throw new ApiError(response.status, code, parsed?.error?.message ?? fallback, evidenceOf(parsed?.error?.evidence));
 		}
 		return { value: parsed as T, etag: version };
 	}
