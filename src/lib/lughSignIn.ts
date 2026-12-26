@@ -40,7 +40,7 @@ function returnPath(kept: unknown, redirectUri: string): string {
 	return resolved.origin === back.origin && resolved.pathname.startsWith(base) ? kept : base;
 }
 
-function base64url(bytes: Uint8Array): string {
+export function base64url(bytes: Uint8Array): string {
 	let text = "";
 	for (const byte of bytes) text += String.fromCharCode(byte);
 	return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");

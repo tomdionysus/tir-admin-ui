@@ -117,6 +117,11 @@ class LirApi extends ApiClient {
   - `412 <service>.not_held` comes back as an `ApiError` with the service's message, or, when it gives
     none, `NOT_HELD`: "This node holds a different version from the one you were looking at. Reload
     and try again." (The node may hold an older version as well as a newer one.)
+- A creation can carry a `Change-Id` (Lugh's web standard 1.5): `change` and `changeVersioned`
+  take it after the guard and send it as the header. `useChangeId(entropy, body)` holds one for a
+  form, `{ id, next }`: the same id on every retry of the same submit, a new one once the body
+  changes, and after `next()`, called when a creation is done and another begins. `newChangeId(entropy)`
+  makes one alone (16 random bytes, unpadded base64url). The root gives `webEntropy`.
 - Any 2xx is success: one with no body answers `undefined`, and one with a JSON body answers it (a
   merged change that reaches fewer nodes than it seeks answers 200 with a body where it would
   otherwise answer 204). A caller never insists on 204.

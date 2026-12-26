@@ -78,7 +78,12 @@ Builds and tests go on a claimed Pi, not the Mac.
        point that `change` alone would lose it): first `onSpread` (fc20635 / a42f0ce), then, since
        each plugin makes its own client and the console never sees its answers,
        `watchSpread(watcher)` for any number of watchers and `AdminShell` saying it above every
-       screen, hosted and standalone, until dismissed (250d81b / green below).
+       screen, hosted and standalone, until dismissed (250d81b / 25d822f).
+     - Lugh's request: a creation's `Change-Id` (its web standard 1.5): `change` and
+       `changeVersioned` take `changeId` after the guard; `newChangeId(entropy)` and
+       `useChangeId(entropy, body)`, held across retries, new on another body or `next()`
+       (95f4cf6 / green below). Open, told to Lugh: with a Change-Id, Lugh's 503 unavailable means
+       the first is still being made, where the maintainer's table says unavailable was not made.
   2. The shell's base port (reads the meta and `location.pathname`, refuses with one fixed line),
      the `signed-on` screen, and the host whole (item 3), with Tir Admin's answers of 2026-12-25:
      - Dannan: POST `<apiBase>/session` {username, password} gives {token, token_type, expires_unix_ms,
@@ -428,6 +433,9 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
   makes its own client and the console never sees its answers, so only what every plugin mounts can
   say it hosted and standalone alike; a single property would let the shell and a plugin overwrite
   each other.
+- 2026-12-26: a creation's `Change-Id` is held by the screen (`useChangeId`), never made per call by
+  the client. Reason (Lugh): the id lives as long as the form's submit is retried and is new once the
+  body changes or another creation starts; one per call would make each retry a new creation.
 
 ## Open
 

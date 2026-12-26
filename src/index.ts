@@ -13,6 +13,7 @@ export { BearerEvents, browserFetch, browserTimer, cookieEvents, copyText, webEn
 export type { Entropy, Events, EventStream, Timer } from "./ports";
 
 export { ApiClient, ApiError, errorOf, madeOf, NOT_HELD, type Evidence, type Guard, type Spread, type Versioned } from "./lib/api";
+export { newChangeId, useChangeId } from "./lib/changeId";
 export { when, whenMs } from "./lib/format";
 export { stepUp, type StepUp } from "./lib/challenge";
 export { challengeOf, finishLughSignIn, lughSignInUrl, type LughCode, type LughSignInConfig } from "./lib/lughSignIn";

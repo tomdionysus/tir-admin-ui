@@ -169,21 +169,22 @@ export class ApiClient {
 		return (await this.send<T>("GET", path, undefined, undefined, signal)).value;
 	}
 
-	// A change: a CSRF token first, then the request; the answer's value.
-	protected async change<T = void>(method: string, path: string, body?: unknown, guard?: Guard): Promise<T> {
-		return (await this.changeVersioned<T>(method, path, body, guard)).value;
+	// A change: a CSRF token first, then the request; the answer's value. `changeId`, a creation's
+	// `Change-Id` (`useChangeId` holds one), goes again on every retry of the same action.
+	protected async change<T = void>(method: string, path: string, body?: unknown, guard?: Guard, changeId?: string): Promise<T> {
+		return (await this.changeVersioned<T>(method, path, body, guard, changeId)).value;
 	}
 
 	// A change as `change` makes it, answering the tag and, for a merged change short of its spread,
 	// how far it has reached, beside the value.
-	protected async changeVersioned<T = void>(method: string, path: string, body?: unknown, guard?: Guard): Promise<Versioned<T>> {
+	protected async changeVersioned<T = void>(method: string, path: string, body?: unknown, guard?: Guard, changeId?: string): Promise<Versioned<T>> {
 		if (!this._bearer && !this.hasCsrf()) await this.ensureCsrf();
-		return this.send<T>(method, path, body, guard);
+		return this.send<T>(method, path, body, guard, undefined, changeId);
 	}
 
 	// One request: JSON both ways, the service's error shape ({ error: { code, message } }) as an
 	// ApiError, any 2xx with no body as no value. `signal` ends it early, for an asker that no longer wants it.
-	protected async send<T>(method: string, path: string, body?: unknown, guard?: Guard, signal?: AbortSignal): Promise<Versioned<T>> {
+	protected async send<T>(method: string, path: string, body?: unknown, guard?: Guard, signal?: AbortSignal, changeId?: string): Promise<Versioned<T>> {
 		const stop = new AbortController();
 		const unwanted = () => stop.abort(signal?.reason);
 		if (signal?.aborted) unwanted();
@@ -197,20 +198,21 @@ export class ApiClient {
 			});
 		});
 		try {
-			return await Promise.race([this._exchange<T>(stop.signal, method, path, body, guard), late]);
+			return await Promise.race([this._exchange<T>(stop.signal, method, path, body, guard, changeId), late]);
 		} finally {
 			cancel();
 			signal?.removeEventListener("abort", unwanted);
 		}
 	}
 
-	private async _exchange<T>(signal: AbortSignal, method: string, path: string, body?: unknown, guard?: Guard): Promise<Versioned<T>> {
+	private async _exchange<T>(signal: AbortSignal, method: string, path: string, body?: unknown, guard?: Guard, changeId?: string): Promise<Versioned<T>> {
 		const headers: Record<string, string> = { Accept: "application/json" };
 		if (body !== undefined) headers["Content-Type"] = "application/json";
 		if (this._bearer) headers["Authorization"] = `Bearer ${await this._bearer()}`;
 		else if (method !== "GET" && method !== "HEAD" && this._csrf) headers["X-CSRF-Token"] = this._csrf;
 		if (typeof guard === "string") headers["If-Match"] = guard;
 		else if (guard !== undefined) headers["If-Held"] = guard.held;
+		if (changeId !== undefined) headers["Change-Id"] = changeId;
 		const url = this.base + path;
 		const response = await this._fetch(url, { method, credentials: this._bearer ? "omit" : "same-origin", headers, body: json(body), signal });
 		const version = response.headers.get("etag") ?? "";
