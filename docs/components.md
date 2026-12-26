@@ -33,7 +33,7 @@ function Topics() {
 | `DataTable` | Rows of records | A column sorts when it has `sortBy`. The filter box is there when `filterText` is given. Both work on the rows given, so on one page of a paged list. For a list the service sorts and searches whole, give `ordering` and `searching` (from `useCursorPages`): a column with `sortable` (`true` for its key's field, or the field's name) then asks the service, the box asks it for `q` after `pause` ms without a key (300; with a `TimerContext`, at once without), and the rows are shown as served. `busy` marks the rows shown (`aria-busy`) while another page or query is read. The stylesheet draws headers in capitals, so a test reads a header's `textContent`, not its `innerText`. `rows` undefined is still loading; an empty list shows `empty`. With `onRowClick` a row opens by a click, or by Enter when it has the focus; a link, a button or a field in the row keeps its own clicks. `expanded` gives what is open under a row, or nothing for a closed one; the screen keeps which are open |
 | `DetailPanel` | One record's fields | A field with `copy` has a button when `onCopy` is given: `copyText` in a browser |
 | `StatusPill` | A state, coloured by the service's own map of state to `Tone` | `good`, `warn`, `bad` or `unknown`. A state not in the map is drawn plain |
-| `Messages` | What was done, or the error | `loadError` is for a failed read, `error` and `message` for a change |
+| `Messages` | What was done, or the error | `loadError` is for a failed read, `error` and `message` for a change, `spread` for how far a merged change short of it has reached |
 | `SecretOnce` | A secret the service gives once | The screen holds the `secret` and forgets it in `onDone`. With none it draws nothing |
 | `Confirm` | A dialog before a change | Escape and the backdrop cancel. It holds the focus while open and gives it back to what opened it. It is a native `dialog`, which jsdom 29 cannot open: test it in a browser. `useConfirm` is the easier way to it |
 | `SignIn` | A standalone UI's sign-in screen | By password when `onPassword` is given, by Lugh when `onLugh` is, or both |
@@ -120,6 +120,11 @@ class LirApi extends ApiClient {
 - Any 2xx is success: one with no body answers `undefined`, and one with a JSON body answers it (a
   merged change that reaches fewer nodes than it seeks answers 200 with a body where it would
   otherwise answer 204). A caller never insists on 204.
+- A merged change short of its spread is a success that says how far it has reached:
+  `changeVersioned` answers `{ value, etag, spread }`, `spread` being `{ held, sought }` (a `Spread`)
+  from the body's top-level `"spread"`, else from the `Tir-Spread: held=<n>, sought=<m>` header,
+  and left out when the change reached its spread. A body holding `spread` alone answers no value.
+  Hand it to `Messages`' `spread`, which says it beside what was done (`spreadText` gives the words).
 - A refusal is an `ApiError`, with the `status`, and the `code` and `message` the service gave as
   `{ "error": { "code", "message" } }`. `errorOf` makes any error a line of text. It also carries:
   - `made`: `"no"` after any 4xx (`no_majority` included) and after 503 `busy` or `unavailable`;

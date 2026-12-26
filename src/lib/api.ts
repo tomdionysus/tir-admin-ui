@@ -20,7 +20,38 @@
 import type { Timer } from "../ports";
 import { stepUp } from "./challenge";
 
-export type Versioned<T> = { value: T; etag: string };
+// How far a merged change has reached when it is short of its spread (tir-admin's docs/admin-api.md,
+// "Changes"): the nodes that hold it so far, of those it is meant for. It is a success; the others
+// take it when they can be reached.
+export type Spread = { held: number; sought: number };
+
+// An answer's value and tag, and its spread when the change has not reached it yet.
+export type Versioned<T> = { value: T; etag: string; spread?: Spread };
+
+const count = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0;
+
+// The spread from the body's top-level "spread", else from `Tir-Spread: held=<n>, sought=<m>`;
+// undefined when neither holds two whole numbers.
+function spreadOf(header: string | null, body: unknown): Spread | undefined {
+	const given: unknown = typeof body === "object" && body !== null ? (body as { spread?: unknown }).spread : undefined;
+	if (typeof given === "object" && given !== null) {
+		const { held, sought } = given as { held?: unknown; sought?: unknown };
+		return count(held) && count(sought) ? { held, sought } : undefined;
+	}
+	if (header === null) return undefined;
+	const figures = new Map(
+		header.split(",").map(part => {
+			const [name = "", value = ""] = part.split("=").map(s => s.trim());
+			return [name, /^\d+$/.test(value) ? Number(value) : NaN] as const;
+		}),
+	);
+	const held = figures.get("held");
+	const sought = figures.get("sought");
+	return count(held) && count(sought) ? { held, sought } : undefined;
+}
+
+// A body holding the spread and nothing else answers no value: the change had no resource to give.
+const spreadAlone = (body: unknown) => typeof body === "object" && body !== null && !Array.isArray(body) && Object.keys(body).length === 1 && "spread" in body;
 
 // A change's guard (tir-admin's docs/admin-api.md, "Changes"), chosen per route by the service's
 // client, which knows where each object is kept:
@@ -129,8 +160,14 @@ export class ApiClient {
 
 	// A change: a CSRF token first, then the request; the answer's value.
 	protected async change<T = void>(method: string, path: string, body?: unknown, guard?: Guard): Promise<T> {
+		return (await this.changeVersioned<T>(method, path, body, guard)).value;
+	}
+
+	// A change as `change` makes it, answering the tag and, for a merged change short of its spread,
+	// how far it has reached, beside the value.
+	protected async changeVersioned<T = void>(method: string, path: string, body?: unknown, guard?: Guard): Promise<Versioned<T>> {
 		if (!this._bearer && !this.hasCsrf()) await this.ensureCsrf();
-		return (await this.send<T>(method, path, body, guard)).value;
+		return this.send<T>(method, path, body, guard);
 	}
 
 	// One request: JSON both ways, the service's error shape ({ error: { code, message } }) as an
@@ -166,6 +203,11 @@ export class ApiClient {
 		const url = this.base + path;
 		const response = await this._fetch(url, { method, credentials: this._bearer ? "omit" : "same-origin", headers, body: json(body), signal });
 		const version = response.headers.get("etag") ?? "";
+		const answer = (parsed: unknown): Versioned<T> => {
+			const spread = spreadOf(response.headers.get("tir-spread"), parsed);
+			const value = (spreadAlone(parsed) ? undefined : parsed) as T;
+			return spread ? { value, etag: version, spread } : { value, etag: version };
+		};
 
 		// Before the body is read: a 401 ends the session whatever comes with it.
 		if (response.status === 401) {
@@ -175,9 +217,9 @@ export class ApiClient {
 		}
 		// Any 2xx is success, with or without a body: a merged change short of its spread answers 200
 		// with one where it would otherwise answer 204.
-		if (response.status === 204) return { value: undefined as T, etag: version };
+		if (response.status === 204) return answer(undefined);
 		const type = response.headers.get("content-type") ?? "";
-		if (response.ok && !type.startsWith("application/json") && (await response.text()) === "") return { value: undefined as T, etag: version };
+		if (response.ok && !type.startsWith("application/json") && (await response.text()) === "") return answer(undefined);
 
 		// The service answers JSON on every API path; anything else is not the service.
 		if (!type.startsWith("application/json")) throw new ApiError(response.status, "not_json", `${url} did not answer JSON`);
@@ -191,6 +233,6 @@ export class ApiClient {
 			const retryAfterMs = typeof wait === "number" && Number.isFinite(wait) && wait >= 0 ? wait : undefined;
 			throw new ApiError(response.status, code, parsed?.error?.message ?? fallback, evidenceOf(parsed?.error?.evidence), retryAfterMs);
 		}
-		return { value: parsed as T, etag: version };
+		return answer(parsed);
 	}
 }

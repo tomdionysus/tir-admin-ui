@@ -12,7 +12,7 @@
 export { BearerEvents, browserFetch, browserTimer, cookieEvents, copyText, webEntropy } from "./adapters/browser";
 export type { Entropy, Events, EventStream, Timer } from "./ports";
 
-export { ApiClient, ApiError, errorOf, madeOf, NOT_HELD, type Evidence, type Guard, type Versioned } from "./lib/api";
+export { ApiClient, ApiError, errorOf, madeOf, NOT_HELD, type Evidence, type Guard, type Spread, type Versioned } from "./lib/api";
 export { when, whenMs } from "./lib/format";
 export { stepUp, type StepUp } from "./lib/challenge";
 export { challengeOf, finishLughSignIn, lughSignInUrl, type LughCode, type LughSignInConfig } from "./lib/lughSignIn";
@@ -31,7 +31,7 @@ export { Details, Disclosure, Fields, Preformatted, type Field } from "./compone
 export { Confirm, FormDialog, useConfirm } from "./components/Confirm";
 export { DataTable, type Column, type Ordering, type Paging, type Searching } from "./components/DataTable";
 export { DetailPanel, type Detail } from "./components/DetailPanel";
-export { Messages } from "./components/Messages";
+export { Messages, spreadText } from "./components/Messages";
 export { NavBar, SubNavBar } from "./components/NavBar";
 export { SecretOnce } from "./components/SecretOnce";
 export { SuggestInput } from "./components/SuggestInput";
