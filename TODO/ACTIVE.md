@@ -82,8 +82,8 @@ Builds and tests go on a claimed Pi, not the Mac.
      - Lugh's request: a creation's `Change-Id` (its web standard 1.5): `change` and
        `changeVersioned` take `changeId` after the guard; `newChangeId(entropy)` and
        `useChangeId(entropy, body)`, held across retries, new on another body or `next()`
-       (95f4cf6 / green below). Open, told to Lugh: with a Change-Id, Lugh's 503 unavailable means
-       the first is still being made, where the maintainer's table says unavailable was not made.
+       (95f4cf6 / 525125c). Lugh answers a creation still being made with 503 `timed_out`
+       ("maybe"), so the error table stands; its dashboard takes this up at 0.1.8's tag.
   2. The shell's base port (reads the meta and `location.pathname`, refuses with one fixed line),
      the `signed-on` screen, and the host whole (item 3), with Tir Admin's answers of 2026-12-25:
      - Dannan: POST `<apiBase>/session` {username, password} gives {token, token_type, expires_unix_ms,
