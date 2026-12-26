@@ -128,7 +128,7 @@ export class ApiClient {
 	}
 
 	// One request: JSON both ways, the service's error shape ({ error: { code, message } }) as an
-	// ApiError, 204 as no value. `signal` ends it early, for an asker that no longer wants it.
+	// ApiError, any 2xx with no body as no value. `signal` ends it early, for an asker that no longer wants it.
 	protected async send<T>(method: string, path: string, body?: unknown, guard?: Guard, signal?: AbortSignal): Promise<Versioned<T>> {
 		const stop = new AbortController();
 		const unwanted = () => stop.abort(signal?.reason);

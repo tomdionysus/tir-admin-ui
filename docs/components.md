@@ -117,6 +117,9 @@ class LirApi extends ApiClient {
   - `412 <service>.not_held` comes back as an `ApiError` with the service's message, or, when it gives
     none, `NOT_HELD`: "This node holds a different version from the one you were looking at. Reload
     and try again." (The node may hold an older version as well as a newer one.)
+- Any 2xx is success: one with no body answers `undefined`, and one with a JSON body answers it (a
+  merged change that reaches fewer nodes than it seeks answers 200 with a body where it would
+  otherwise answer 204). A caller never insists on 204.
 - A refusal is an `ApiError`, with the `status`, and the `code` and `message` the service gave as
   `{ "error": { "code", "message" } }`. `errorOf` makes any error a line of text. It also carries:
   - `made`: `"no"` after any 4xx (`no_majority` included) and after 503 `busy` or `unavailable`;
