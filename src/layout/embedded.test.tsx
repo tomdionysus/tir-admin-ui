@@ -55,10 +55,12 @@ describe("AdminShell embedded in a shadow root", () => {
 		expect(root.textContent).toContain("Topics");
 		for (const part of [".brand", ".account", ".bottombar"]) expect(root.querySelector(part)).toBeNull();
 		const shell = getComputedStyle(root.querySelector(".admin")!);
-		expect(shell.backgroundColor).toBe("rgb(12, 14, 16)");
+		// The background of the set the reader's scheme chooses: dark #0c0e10, light #f4f5f7.
+		const background = matchMedia("(prefers-color-scheme: light)").matches ? "rgb(244, 245, 247)" : "rgb(12, 14, 16)";
+		expect(shell.backgroundColor).toBe(background);
 		expect(shell.height).toBe("300px");
 		expect(shell.fontFamily).toContain("Roboto Variable");
-		expect(getComputedStyle(document.body).backgroundColor).not.toBe("rgb(12, 14, 16)");
+		expect(getComputedStyle(document.body).backgroundColor).not.toBe(background);
 	});
 
 	it("leaves the page's one banner to the console", () => {

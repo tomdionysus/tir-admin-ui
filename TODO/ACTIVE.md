@@ -13,49 +13,25 @@ library, with no visual jarring between them, and indifferent to the path they a
 Work goes on branch `feature/one-look`. No tag without the coordinator's yes and the maintainer's.
 Builds and tests go on a claimed Pi, not the Mac.
 
-**State of the branch (2026-12-26, first gate run on corvus-jupiter, 2 cores, claimed until 18:57Z):**
+**State of the branch (2026-12-26, first gate run on corvus-jupiter, 2 cores, claim released):**
 - `npm ci`, then typecheck: two errors, fixed (`lughIssuer.ts` `body["error"]`, the test clock's
   type in `session.test.ts`); typecheck then clean.
-- The suite once at the head, 2 workers: **291 passed, 4 failed (295; 28 files, 2 failing)**.
-  - `src/layout/embedded.test.tsx`: the background expects the dark set's rgb(12, 14, 16), and
-    headless Chromium prefers light (the light set came after the test was written); and the
-    sections start 15 px left of `.page` at 414 and 1100 px wide (1600 passes).
-  - `src/testing/routing.test.ts`: "refuse a case without ... a trailing dot ..." gets the hard-link
-    (%2F) fault before the trailing-dot one; the harness's order of checks or the test's case.
-- Next: fix those four, run the two files, then the suite once; show the reds at their commits by
-  file; release the claim; counts to the coordinator and Tir Admin; then ask for the merge and tag.
-  - `tokens.css`: dark and light colours, plus type, line, weight and space tokens, with
-    `color-scheme: light dark`.
-  - `admin.css` on the tokens, with the base size moved to 14px. It adds links, the focus ring,
-    `strong` and `em`, `textarea`, overflow-wrap in table cells, `preformatted`, `fields`,
-    `disclosure`, `notice bad`, and the frame classes (`frame-bar`, `frame-ended`, `frame-page`,
-    `cards`, `card`).
-  - `fonts.css` on `@fontsource-variable/roboto` 6.0.0, a new dependency.
-  - Playwright raised to 1.66.1, so the browsers already on the Pis (chromium-1260) are the ones
-    used.
-  - New components:
-    - `Blocks.tsx`: `Preformatted`, `Details`, `Fields`, `Disclosure`;
-    - `SuggestInput`;
-    - `FormDialog`, which shares the modal logic with `Confirm`;
-    - `Heading` with children;
-    - `refusedText`, `Shown`, `Copyable`, `readScopes` and `whenMs` exported;
-    - sections with `sections` (a second level, through `SubNavBar`);
-    - `AdminShell`'s `pinned`;
-    - the frame, `layout/Frame.tsx`: `FrameBar`, `FrameEnded`, `FramePage` (cards are markup),
-      shaped from the console's `ConsoleBar`, `Notice` and `ended` line, router-agnostic.
-  - Tests for all of it in `src/components/oneLook.test.tsx` (theme by computed style, the light
-    set, FormDialog, Heading, the blocks, the second level, the frame).
-  - `docs/components.md` and the Roboto part of `docs/using.md` are updated.
-  - Routing (below): `scripts/sourceRules.ts`'s `assumesRoot` and `routingFaults`, and the shared
-    harness `src/testing/routing.ts` (exported as `tir-admin-ui/testing/routing`), each red first.
-  - Since then, each red then green, untested (pairs for the gate to show red, then green):
-    - `src/lib/paths.ts`: `pathFrom`, `readBase`, `basePathOf` (1679a45 / cd59980), and G's
-      spelling with its reading half `segmentOf` (6c97cbc / 8816131);
-    - `checkRouting`: `forgedSignOn` and `session: "none"` (3acf25c / 7c547b9), and a spelt deep
-      screen drawn as its real name, `shows(page, screen, names)` (cdafb5e / 008cb90);
-    - `lughSignIn`: kept under a key carrying the return address, `returnTo` checked under the
-      base, nothing shown from a query with another state (5eb65e1 / d52aaa9).
-      `finishLughSignIn` now takes `redirectUri` (to go in 0.1.8's notes).
+- The suite once at the head, 2 workers: 291 passed, 4 failed (295; 28 files). Fixed since:
+  - `embedded.test.tsx`'s background: it expected the dark set, and headless Chromium prefers
+    light; it now expects the set the scheme chooses.
+  - `routing.ts`'s `valid`: a spelt name ("~.") counted as a trailing dot, so a case without one
+    passed into the hard links; a spelt name no longer counts.
+  - The two files run again: 20 passed, 2 failed.
+- **Open, the 2 left:** `embedded.test.tsx` "starts the sections and ends the status at the page's
+  edges" at 414 and 1100 px: the sections sit 15 px outside `.page`. The screen's
+  `scrollbar-gutter: stable both-edges` reserves a classic scrollbar's width on each side on Linux
+  (and Windows); the embedded bar reserves none. Since 0.1.1; earlier gates ran on the Mac, whose
+  overlay scrollbars reserve nothing. A real misalignment, so the test stays. A fix changes the
+  shell's layout (the bar inside the same gutter: the bar a scroll container with the same gutter
+  and its parts in a centred `var(--page)` column, or one scroller for the whole shell with sticky
+  bars); Tir Admin asked, since the console mounts it.
+- Then: the suite once; the reds at their commits by file; counts to the coordinator and Tir
+  Admin; ask for the merge and the 0.1.8 tag.
 - Next, in order (the coordinator's yes of 2026-12-25 to build now on this branch, unmerged and
   untagged, red first, counts to it; Pi runs keep their place, never ahead of the trial's builds):
   1. The host's session core, `src/host/`, behind ports: tokens in sessionStorage under keys

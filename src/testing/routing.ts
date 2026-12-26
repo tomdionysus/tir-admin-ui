@@ -60,10 +60,12 @@ function valid<P extends RoutedPage>(routes: RoutingCase<P>): void {
 	if (!routes.base.endsWith("/")) throw new RoutingError(`the base "${routes.base}" must end with "/"`);
 	if (base.pathname === "/") throw new RoutingError(`the base must be a path, not "/": a fixed path would pass unseen there`);
 	const segments = routes.deep.flatMap(screen => screen.split("/"));
+	const spelt = (segment: string) => /^~+\.{0,2}$/.test(decodeURIComponent(segment));
 	if (!segments.some(segment => segment.includes(".") && !segment.endsWith("."))) throw new RoutingError("the deep screens need a dotted name, such as a.b");
-	if (!segments.some(segment => segment.length > 1 && segment.endsWith("."))) throw new RoutingError("the deep screens need a trailing dot, such as example.com.");
+	// A spelt name ("~." for ".") ends with a dot but is no name with a trailing dot.
+	if (!segments.some(segment => segment.length > 1 && segment.endsWith(".") && !spelt(segment))) throw new RoutingError("the deep screens need a trailing dot, such as example.com.");
 	if (!routes.deep.some(screen => /%2F/i.test(screen))) throw new RoutingError("the deep screens need an encoded slash, %2F");
-	if (!segments.some(segment => /^~+\.{0,2}$/.test(decodeURIComponent(segment)))) throw new RoutingError('the deep screens need a spelt name, such as "~." for "."');
+	if (!segments.some(spelt)) throw new RoutingError('the deep screens need a spelt name, such as "~." for "."');
 }
 
 async function drawn<P extends RoutedPage>(page: P, routes: RoutingCase<P>, screen: string, how: string): Promise<void> {
