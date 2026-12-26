@@ -46,12 +46,16 @@ export class ApiError extends Error {
 	status: number;
 	code: string;
 	evidence: Evidence | undefined;
+	// With rate_limited: when to try again, in milliseconds, from `retry_after_ms` beside the code (a
+	// plugin cannot read the Retry-After header, which CORS does not expose).
+	retryAfterMs: number | undefined;
 
-	constructor(status: number, code: string, message: string, evidence?: Evidence) {
+	constructor(status: number, code: string, message: string, evidence?: Evidence, retryAfterMs?: number) {
 		super(message);
 		this.status = status;
 		this.code = code;
 		this.evidence = evidence;
+		this.retryAfterMs = retryAfterMs;
 	}
 
 	// Whether the change asked for was made: "no" after any refusal (4xx, no_majority included) and
@@ -174,7 +178,9 @@ export class ApiClient {
 			const code: string = parsed?.error?.code ?? "unknown";
 			if (response.status === 403) this.onForbidden(code);
 			const fallback = code.endsWith(".not_held") ? NOT_HELD : response.statusText;
-			throw new ApiError(response.status, code, parsed?.error?.message ?? fallback, evidenceOf(parsed?.error?.evidence));
+			const wait: unknown = parsed?.error?.retry_after_ms;
+			const retryAfterMs = typeof wait === "number" && Number.isFinite(wait) && wait >= 0 ? wait : undefined;
+			throw new ApiError(response.status, code, parsed?.error?.message ?? fallback, evidenceOf(parsed?.error?.evidence), retryAfterMs);
 		}
 		return { value: parsed as T, etag: version };
 	}
