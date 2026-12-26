@@ -2,18 +2,24 @@
 
 ## Resume here
 
-0.1.8 is tagged on `develop` (2026-12-26, the maintainer's yes relayed by the coordinator):
-`feature/one-look` merged, then the release commit. Pushed to origin; the forge waits for the
-coordinator's word that it takes pushes again (its control store was full). `main` stays at 0.1.7
-until asked. What 0.1.8 carries and its gate are in `COMPLETED.md`.
+0.1.8 is tagged on `develop` (2026-12-26, the maintainer's yes, given in this session):
+`feature/one-look` merged (4b31cd2), then the release commit (b144a6f), tag object 3bcd756. On
+GitHub and the forge, every branch and tag at the same hashes (checked with ls-remote on both;
+CLEAR given to the coordinator). `main` stays at 0.1.7 until asked. What 0.1.8 carries and its
+gate are in `COMPLETED.md`.
+
+**Stood down (the maintainer's order, 2026-12-26 ~19:40Z, relayed by the coordinator):** only
+Dannan, Dagda and Ilmarinen work, toward a stable forge. No new work and no cores until the
+coordinator says the maintainer has lifted it.
 
 Builds and tests go on a claimed Pi, never the Mac. No tag without the coordinator's yes and the
 maintainer's.
 
 Waiting on others:
-- The forge mended (the coordinator), then `develop` and the tag pushed there.
+- The coordinator: the stand-down lifted.
 - Tir Admin: the contract's `Access-Control-Allow-Headers` line, if admin APIs are to take
   `Change-Id`; Anghammarad's ETag sentence for answers with "spread". Nothing for the library.
+- The maintainer: whether `main` follows 0.1.8, as it did 0.1.7.
 
 Next, in order, on a new feature branch:
   1. The shell's base port (reads the meta and `location.pathname`, refuses with one fixed line),
@@ -194,6 +200,16 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
   Cluster session). `CONTRIBUTING.md` has the rule. No test here relied on repetition.
 
 ## Decisions
+
+- 2026-12-26: **the bars keep to the screen's scrollbar gutter by measuring it** (`--gutter`, a
+  layout effect and a ResizeObserver in `AdminShell`). Reason: no stylesheet can know whether the
+  scrollbar is classic (Linux, Windows) or overlay (macOS), and the bars sit outside the screen's
+  scroller, so CSS alone cannot match the page's edges.
+- 2026-12-26: **0.1.8 tagged on `develop`, `main` left at 0.1.7.** Reason: the yes was "merge and
+  tag"; moving `main` was not asked.
+- 2026-12-26: **the 0.1.8 notes say `Change-Id` is sent only when a client passes one** (Tir Admin's
+  question). Reason: from a plugin it is a cross-origin header, so a service must allow it in its
+  preflight before its client sends it.
 
 - **Its name, its place and that it starts from a copy of Lugh's admin UI** (the maintainer,
   2026-12-10).
