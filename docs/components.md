@@ -28,7 +28,7 @@ function Topics() {
 
 | | What it is for | Good to know |
 | --- | --- | --- |
-| `AdminShell` | The bar, the sections, who is signed in, and the page around every screen | `embedded` leaves the wordmark, the account, the way out and the footer to the console. `signOut` is a form posted to the service, or a callback |
+| `AdminShell` | The bar, the sections, who is signed in, and the page around every screen | `embedded` leaves the wordmark, the account, the way out and the footer to the console. `signOut` is a form posted to the service, or a callback. With an `ApiContext` above it, it says how far a merged change short of its spread has reached, above the screen |
 | `NavBar` | The sections alone; `AdminShell` has it already | Shows a `Section` only to someone with its `scope`, or with any one of a list of scopes; one without a scope is everyone's |
 | `DataTable` | Rows of records | A column sorts when it has `sortBy`. The filter box is there when `filterText` is given. Both work on the rows given, so on one page of a paged list. For a list the service sorts and searches whole, give `ordering` and `searching` (from `useCursorPages`): a column with `sortable` (`true` for its key's field, or the field's name) then asks the service, the box asks it for `q` after `pause` ms without a key (300; with a `TimerContext`, at once without), and the rows are shown as served. `busy` marks the rows shown (`aria-busy`) while another page or query is read. The stylesheet draws headers in capitals, so a test reads a header's `textContent`, not its `innerText`. `rows` undefined is still loading; an empty list shows `empty`. With `onRowClick` a row opens by a click, or by Enter when it has the focus; a link, a button or a field in the row keeps its own clicks. `expanded` gives what is open under a row, or nothing for a closed one; the screen keeps which are open |
 | `DetailPanel` | One record's fields | A field with `copy` has a button when `onCopy` is given: `copyText` in a browser |
@@ -125,9 +125,11 @@ class LirApi extends ApiClient {
   from the body's top-level `"spread"`, else from the `Tir-Spread: held=<n>, sought=<m>` header,
   and left out when the change reached its spread. A body holding `spread` alone answers no value.
   Hand it to `Messages`' `spread`, which says it beside what was done (`spreadText` gives the words).
-  Whichever call made the change, `change` included, the client also tells its owner through
-  `onSpread(spread)`, beside `onUnauthorised` and `onForbidden`, so the shell can say it where a
-  screen kept only the value.
+  Whichever call made the change, `change` included, the client also tells everyone watching
+  through `watchSpread(watcher)`, which answers the way to stop. `AdminShell` watches the client in
+  `ApiContext` and says the last one above every screen, hosted and standalone alike, until
+  dismissed: a plugin wires nothing. (Each plugin makes its own client and the console never sees
+  its answers, so the console cannot say it.)
 - A refusal is an `ApiError`, with the `status`, and the `code` and `message` the service gave as
   `{ "error": { "code", "message" } }`. `errorOf` makes any error a line of text. It also carries:
   - `made`: `"no"` after any 4xx (`no_majority` included) and after 503 `busy` or `unavailable`;

@@ -74,9 +74,11 @@ Builds and tests go on a claimed Pi, not the Mac.
        header `Tir-Spread: held=<n>, sought=<m>`, top-level body field `"spread"`, on a 200 or 201,
        a success): `changeVersioned` answering `Versioned.spread`, the body's else the header's,
        whole numbers only; a body of `spread` alone as no value; `spreadText` and `Messages`'
-       `spread` (84011e0 / 55024c8); `onSpread`, telling the client's owner whichever call made
-       the change, Tir Admin's point that `change` alone would lose it (fc20635 / a42f0ce). The
-       host's shell shows it when the host is built.
+       `spread` (84011e0 / 55024c8); telling of it whichever call made the change (Tir Admin's
+       point that `change` alone would lose it): first `onSpread` (fc20635 / a42f0ce), then, since
+       each plugin makes its own client and the console never sees its answers,
+       `watchSpread(watcher)` for any number of watchers and `AdminShell` saying it above every
+       screen, hosted and standalone, until dismissed (250d81b / green below).
   2. The shell's base port (reads the meta and `location.pathname`, refuses with one fixed line),
      the `signed-on` screen, and the host whole (item 3), with Tir Admin's answers of 2026-12-25:
      - Dannan: POST `<apiBase>/session` {username, password} gives {token, token_type, expires_unix_ms,
@@ -421,6 +423,11 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
   change typed as answering nothing would otherwise get `{ spread }` as its value. No resource has
   a top-level `spread` of its own (Tir Admin, with the coordinator to confirm), so a resource keeps
   it in its value untouched.
+- 2026-12-26: `AdminShell` says a short spread itself, watching the client in `ApiContext` through
+  `watchSpread`, a subscription rather than one `onSpread` property. Reason (Tir Admin): each plugin
+  makes its own client and the console never sees its answers, so only what every plugin mounts can
+  say it hosted and standalone alike; a single property would let the shell and a plugin overwrite
+  each other.
 
 ## Open
 

@@ -123,9 +123,6 @@ export class ApiClient {
 	onUnauthorised: (acr?: string, maxAge?: number) => void = () => {};
 	// Told when the service answers 403, with its error code: a step-up the UI may offer.
 	onForbidden: (code: string) => void = () => {};
-	// Told when a merged change answers short of its spread, whichever call made it, so the shell can
-	// say so even where a screen used `change` and kept only the value.
-	onSpread: (spread: Spread) => void = () => {};
 
 	protected readonly base: string;
 
@@ -134,6 +131,7 @@ export class ApiClient {
 	private readonly _bearer: (() => Promise<string>) | undefined;
 	private readonly _deadline: number;
 	private _csrf: string | undefined;
+	private readonly _spreadWatchers = new Set<(spread: Spread) => void>();
 
 	constructor(request: typeof fetch, timer: Timer, base: string = "", bearer?: () => Promise<string>, deadline: number = 30000) {
 		this._fetch = request;
@@ -141,6 +139,16 @@ export class ApiClient {
 		this.base = base;
 		this._bearer = bearer;
 		this._deadline = deadline;
+	}
+
+	// Tells `watcher` of every merged change that answers short of its spread, whichever call made it
+	// (`change` keeps only the value), until the answer is called. `AdminShell` watches, so a person
+	// learns of it on every plugin, hosted and standalone.
+	watchSpread(watcher: (spread: Spread) => void): () => void {
+		this._spreadWatchers.add(watcher);
+		return () => {
+			this._spreadWatchers.delete(watcher);
+		};
 	}
 
 	// The session's CSRF token, as the service gave it; undefined when it has ended.
@@ -210,7 +218,7 @@ export class ApiClient {
 			const spread = spreadOf(response.headers.get("tir-spread"), parsed);
 			const value = (spreadAlone(parsed) ? undefined : parsed) as T;
 			if (!spread) return { value, etag: version };
-			this.onSpread(spread);
+			for (const watcher of [...this._spreadWatchers]) watcher(spread);
 			return { value, etag: version, spread };
 		};
 

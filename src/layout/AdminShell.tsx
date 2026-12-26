@@ -7,11 +7,32 @@
 
 /** @jsxRuntime automatic */
 
-import type { ReactNode } from "react";
+import { useContext, useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
+import { spreadText } from "../components/Messages";
 import { NavBar, SubNavBar } from "../components/NavBar";
+import { ApiContext } from "../hooks/useApi";
+import type { Spread } from "../lib/api";
 import type { Section } from "../lib/sections";
+
+// How far the last merged change short of its spread has reached, from the client the root gave,
+// whichever call made the change: each plugin makes its own client and the console never sees its
+// answers, so the shell every plugin mounts says it, hosted and standalone alike.
+function SpreadNotice() {
+	const api = useContext(ApiContext);
+	const [spread, setSpread] = useState<Spread | undefined>(undefined);
+	useEffect(() => api?.watchSpread(setSpread), [api]);
+	if (!spread) return null;
+	return (
+		<div className="notice warn" role="status">
+			<span>{spreadText(spread)}</span>
+			<button type="button" onClick={() => setSpread(undefined)}>
+				Dismiss
+			</button>
+		</div>
+	);
+}
 
 export type AdminShellProps = {
 	// The wordmark, linking home.
@@ -88,6 +109,7 @@ export function AdminShell({ brand, home = "/", sections, scopes, account, statu
 			{pinned !== undefined && pinned !== null && <div className="pinned">{pinned}</div>}
 
 			<main className="screen">
+				<SpreadNotice />
 				{notice}
 				{children}
 			</main>
