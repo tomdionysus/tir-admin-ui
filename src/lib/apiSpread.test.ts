@@ -24,8 +24,8 @@ function answering(status: number, body: unknown, headers: Record<string, string
 	return new Client(request, new FakeTimer(), "https://zones.test", async () => "t");
 }
 
-// A merged change that reaches fewer nodes than its spread (tir-admin's docs/admin-api.md on
-// docs/short-spread, "Changes"): a success, on a 200 or 201, with `Tir-Spread: held=<n>, sought=<m>`
+// A merged change that reaches fewer nodes than its spread (tir-admin's docs/admin-api.md,
+// "Changes", on its develop at eef040d): a success, on a 200 or 201, with `Tir-Spread: held=<n>, sought=<m>`
 // and a top-level "spread": { held, sought } in the body.
 describe("a change short of its spread", () => {
 	it("hands the body's spread back with the resource, which keeps its own fields", async () => {

@@ -62,7 +62,7 @@ Builds and tests go on a claimed Pi, not the Mac.
      - the Overview's "You" card, the subject once when the name is null (006de57 / 1edbce8);
      - a change's `Guard`: text as `If-Match`, `{ held }` as `If-Held`, never both, `NOT_HELD`'s
        words when the service gives none (620f16b / 8b24b8c), as tir-admin's `docs/admin-api.md` on
-       `docs/trial-ended` says;
+       its develop says (eef040d, the contract with the spread; the documents branches are gone);
      - after the maintainer's ruling on the error table (2026-12-26): `ApiError.made` ("no" or
        "maybe") and `evidence` (a2360de / e18605b), and `retryAfterMs` from 429's `retry_after_ms`
        (e68827b / 6527b1c);
@@ -99,7 +99,11 @@ Builds and tests go on a claimed Pi, not the Mac.
   3. Playwright Test 1.66.1 in the library: `checkRouting` over a served build at a base not "/",
      and the shell's own tests: a duplicated tab, both refreshing, neither signed out; a reload while
      a refresh is held back, still on the screen; an ordinary reload not redirecting.
-  4. When the wait wakes: `npm ci`; each red at its commit; then `nice -n 19 npm run check` at the
+  4. **Ahead of the services:** a service with merged objects needs `If-Held` from a tagged library
+     before its conformance reaches a live node (Manannan already refuses a tag in `If-Match`; Tir
+     Admin, 2026-12-26). So this gate, then a tag on the coordinator's and the maintainer's yes,
+     come first; the host work below may follow the tag.
+  4a. When the wait wakes: `npm ci`; each red at its commit; then `nice -n 19 npm run check` at the
      head with 2 workers. Fix, release, send the counts to the coordinator and Tir Admin.
   5. Tell Tir Admin when the shell, the path helper, the source check and checkRouting are on a
      commit others can use.
