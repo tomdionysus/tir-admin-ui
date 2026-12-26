@@ -2,81 +2,21 @@
 
 ## Resume here
 
-0.1.7 is public at https://github.com/tomdionysus/tir-admin-ui and on the forge: `main`, `develop`
-and the tags (2026-12-14, the maintainer's yes given here and the coordinator's). What it carries and
-its gate are in `COMPLETED.md`. Every commit and tag was rewritten to Tom Cully <mail@tomcully.com>
-on 2026-12-14 (Decisions).
+0.1.8 is tagged on `develop` (2026-12-26, the maintainer's yes relayed by the coordinator):
+`feature/one-look` merged, then the release commit. Pushed to origin; the forge waits for the
+coordinator's word that it takes pushes again (its control store was full). `main` stays at 0.1.7
+until asked. What 0.1.8 carries and its gate are in `COMPLETED.md`.
 
-**In progress: one look (the maintainer's ruling of 2026-12-25, relayed by the coordinator and
-Tir Admin).** Admin interfaces are containers for their plugin, combinable in the console, on this
-library, with no visual jarring between them, and indifferent to the path they are served under.
-Work goes on branch `feature/one-look`. No tag without the coordinator's yes and the maintainer's.
-Builds and tests go on a claimed Pi, not the Mac.
+Builds and tests go on a claimed Pi, never the Mac. No tag without the coordinator's yes and the
+maintainer's.
 
-**State of the branch (2026-12-26, first gate run on corvus-jupiter, 2 cores, claim released):**
-- `npm ci`, then typecheck: two errors, fixed (`lughIssuer.ts` `body["error"]`, the test clock's
-  type in `session.test.ts`); typecheck then clean.
-- The suite once at the head, 2 workers: 291 passed, 4 failed (295; 28 files). Fixed since:
-  - `embedded.test.tsx`'s background: it expected the dark set, and headless Chromium prefers
-    light; it now expects the set the scheme chooses.
-  - `routing.ts`'s `valid`: a spelt name ("~.") counted as a trailing dot, so a case without one
-    passed into the hard links; a spelt name no longer counts.
-  - The two files run again: 20 passed, 2 failed.
-- The 2 left: `embedded.test.tsx` "starts the sections and ends the status at the page's edges"
-  at 414 and 1100 px: the sections sat 15 px outside `.page`. The screen's
-  `scrollbar-gutter: stable both-edges` reserves a classic scrollbar's width on each side on Linux
-  and Windows, and the embedded bar reserved none; earlier gates ran on the Mac, whose overlay
-  scrollbars reserve nothing. The sub-sections and the pinned row had the same fault, untested.
-  Red at 038de9d (the test now holds the pinned row too); green at 88ce5f4: the shell measures the
-  gutter into `--gutter` (a layout effect and a ResizeObserver on the screen), and the embedded
-  bar's padding and the sub-sections' and pinned row's width keep to it.
-- **The gate at 9602447, on corvus-saturn (2 cores, released):** typecheck clean; the suite once,
-  295 of 295 in 28 files. The gutter test red at 038de9d (2 failed, 15 px each).
-- The 19 earlier red commits, each its test files once, on corvus-saturn (released): every one
-  red, by a missing export or module or by the wrong behaviour (250662b, 0ee70e5, e572e4b, 1679a45,
-  3acf25c, 5eb65e1, 6c97cbc, cdafb5e, 2f8991d, ba380ce, 006de57, 620f16b, a2360de, e68827b, 57764ff,
-  fe3cac1, 84011e0, 250d81b, 95f4cf6).
-- **Waiting on the coordinator and the maintainer:** the merge to develop and the 0.1.8 tag, asked
-  2026-12-26. On the yes: LLMS.yaml read whole, corrected and checked; the notes give the 14px base
-  (was 13px) and `finishLughSignIn`'s `redirectUri`, and that `Change-Id` is sent only when a
-  client passes one: a service must allow it in its preflight first (Tir Admin, 2026-12-26).
-- Next, in order (the coordinator's yes of 2026-12-25 to build now on this branch, unmerged and
-  untagged, red first, counts to it; Pi runs keep their place, never ahead of the trial's builds):
-  1. The host's session core, `src/host/`, behind ports: tokens in sessionStorage under keys
-     carrying the base; a Web Lock named by a random id kept beside them, a copy (another tab still
-     holds it after a short wait) dropping its tokens unrevoked and signing on afresh; a mark around
-     each refresh, a page that finds it not using that refresh token; sign-out revoking at Lugh and
-     clearing. Red at 2f8991d; `src/host/session.ts` (`TabSession`) and the `Clock` and `Locks`
-     ports written green (58df121), untested; the real `browserClock` and `browserLocks`, with a
-     test of the locks (fde08d2); `LughIssuer`, red at ba380ce, green at 6271053.
-     After the maintainer's stop (2026-12-25, lifted 2026-12-26 14:41Z, the focus now building on
-     the new Dannan and Dagda structure), the coordinator approved, each red then green, untested:
-     - the Overview's "You" card, the subject once when the name is null (006de57 / 1edbce8);
-     - a change's `Guard`: text as `If-Match`, `{ held }` as `If-Held`, never both, `NOT_HELD`'s
-       words when the service gives none (620f16b / 8b24b8c), as tir-admin's `docs/admin-api.md` on
-       its develop says (eef040d, the contract with the spread; the documents branches are gone);
-     - after the maintainer's ruling on the error table (2026-12-26): `ApiError.made` ("no" or
-       "maybe") and `evidence` (a2360de / e18605b), and `retryAfterMs` from 429's `retry_after_ms`
-       (e68827b / 6527b1c);
-     - any 2xx is success, with a JSON body or none (57764ff / 0c7f330);
-     - Tir Admin's review: `made` "no" only for a 4xx or a 5xx busy or unavailable, so a 2xx not
-       JSON is "maybe"; `madeOf(error)` answering "maybe" for anything not an `ApiError`
-       (fe3cac1 / e002196).
-     - a merged change short of its spread (names from Dannan's kit through the coordinator:
-       header `Tir-Spread: held=<n>, sought=<m>`, top-level body field `"spread"`, on a 200 or 201,
-       a success): `changeVersioned` answering `Versioned.spread`, the body's else the header's,
-       whole numbers only; a body of `spread` alone as no value; `spreadText` and `Messages`'
-       `spread` (84011e0 / 55024c8); telling of it whichever call made the change (Tir Admin's
-       point that `change` alone would lose it): first `onSpread` (fc20635 / a42f0ce), then, since
-       each plugin makes its own client and the console never sees its answers,
-       `watchSpread(watcher)` for any number of watchers and `AdminShell` saying it above every
-       screen, hosted and standalone, until dismissed (250d81b / 25d822f).
-     - Lugh's request: a creation's `Change-Id` (its web standard 1.5): `change` and
-       `changeVersioned` take `changeId` after the guard; `newChangeId(entropy)` and
-       `useChangeId(entropy, body)`, held across retries, new on another body or `next()`
-       (95f4cf6 / 525125c). Lugh answers a creation still being made with 503 `timed_out`
-       ("maybe"), so the error table stands; its dashboard takes this up at 0.1.8's tag.
-  2. The shell's base port (reads the meta and `location.pathname`, refuses with one fixed line),
+Waiting on others:
+- The forge mended (the coordinator), then `develop` and the tag pushed there.
+- Tir Admin: the contract's `Access-Control-Allow-Headers` line, if admin APIs are to take
+  `Change-Id`; Anghammarad's ETag sentence for answers with "spread". Nothing for the library.
+
+Next, in order, on a new feature branch:
+  1. The shell's base port (reads the meta and `location.pathname`, refuses with one fixed line),
      the `signed-on` screen, and the host whole (item 3), with Tir Admin's answers of 2026-12-25:
      - Dannan: POST `<apiBase>/session` {username, password} gives {token, token_type, expires_unix_ms,
        subject, name?, scopes}; no refresh; a 401 at any time means ask for the password again;

@@ -27,7 +27,7 @@ project:
   status: alpha
   repository: https://github.com/tomdionysus/tir-admin-ui
   manifest: https://raw.githubusercontent.com/tomdionysus/tir-admin-ui/HEAD/LLMS.yaml
-  checked_against: "0.1.7"
+  checked_against: "0.1.8"
   license: GPL-3.0-only
   intent:
     goals:
@@ -55,7 +55,7 @@ project:
       - The consumer takes it from the repository at a tag, and compiles the TypeScript and CSS source with Vite 7 or 8.
       - The page declares the Roboto font, which the library names and does not carry.
     constraints:
-      - The Tir Admin console uses it. No service does yet.
+      - The Tir Admin console uses it, and Lugh's dashboard on its develop branch. The stack's other services' plugins are to be built on it.
 
 stack:
   name: The Tir stack
@@ -107,11 +107,15 @@ interfaces:
     description: >-
       The components, hooks, API client, sign-in helpers and browser adapters a
       UI is built from. Lists are paged by cursor, and sorted, filtered and
-      searched by the service across the whole list.
+      searched by the service across the whole list. Screens live at real
+      paths under the base the page is given. A change can carry a guard, as
+      If-Match or the stack's If-Held, never both, and a creation its
+      Change-Id; an error says whether the change may have been made, and a
+      merged change short of its spread is told above every screen.
     specification:
       path: src/index.ts
       authority: normative
-    standards: [Server-sent events, Bearer tokens, Step-up authentication, PKCE, OpenID Connect]
+    standards: [Server-sent events, Bearer tokens, HTTP conditional requests, Step-up authentication, PKCE, OpenID Connect]
     limits:
       - name: Request deadline
         value: 30
@@ -154,6 +158,15 @@ standards:
     identifier: RFC 6750
     relationship: uses
     conformance: The token is sent in the Authorization header only.
+  - name: HTTP conditional requests
+    url: https://www.rfc-editor.org/rfc/rfc9110#name-conditional-requests
+    identifier: RFC 9110
+    title: HTTP Semantics
+    relationship: uses
+    conformance: >-
+      A change guarded by a version sends it as If-Match, and a 412 is told as
+      a conflict. The stack's If-Held, for merged objects, is its own header
+      and is never sent with If-Match.
   - name: Step-up authentication
     url: https://www.rfc-editor.org/rfc/rfc9470
     identifier: RFC 9470
@@ -234,8 +247,15 @@ components:
     path: src/hooks/
     interfaces: [Component API]
   - name: Library
-    description: The API client, the strict readers of the shared answers, the bearer event stream and the browser's part of signing in by Lugh.
+    description: The API client, the strict readers of the shared answers, the base path and its addresses, a creation's change id, the bearer event stream and the browser's part of signing in by Lugh.
     path: src/lib/
+    interfaces: [Component API]
+  - name: Routing checks
+    description: >-
+      The routing checks every admin's gate runs over its built admin: hard
+      links, refreshes, a trailing slash, links within, the not-found screen
+      and the return from a sign-on, under a base that is not the root.
+    path: src/testing/routing.ts
     interfaces: [Component API]
   - name: Adapters
     description: Everything that touches the browser, for a UI's root to hand over.
@@ -276,5 +296,5 @@ verification:
     description: The component, hook and library tests, beside what they test, run in headless Chromium.
     kind: tests
   - path: scripts/sourceRules.test.ts
-    description: Checks that every file has its licence header and that only the adapters touch the browser.
+    description: Checks that every file has its licence header, that only the adapters touch the browser, and that no address assumes the root of the host and no router uses a hash or a fixed base.
     kind: tests

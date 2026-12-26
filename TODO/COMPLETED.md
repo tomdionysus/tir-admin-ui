@@ -129,3 +129,37 @@ Gate: types clean (twice, the second with `noUncheckedIndexedAccess`), 165 of 16
 each fix and feature seen to fail first. Tir Admin passed the screens and the fix in the console on
 Chromium, Firefox and WebKit. `LLMS.yaml` read whole against the release and passes the LLMS.yaml
 checker at levels 1 and 2.
+
+## 2026-12-26: 0.1.8, one look
+
+The maintainer's rulings of 2026-12-25 and 2026-12-26, relayed by the coordinator: admin interfaces
+are containers for their plugin, combinable in the console with no visual jarring between them, and
+indifferent to the path they are served under. Merged from `feature/one-look`, the maintainer's yes
+relayed by the coordinator.
+
+- One look: the base size is 14px (was 13px); fonts, radii and the light set from the tokens; the
+  embedded shell's sections and status at the page's edges.
+- Real paths, no exceptions: `basePathOf`, `pathFrom`, `readBase`, `segmentOf` (a name such as "."
+  spelt "~."), the source rules refusing a hash router, a fixed base and an address that assumes the
+  root, and `checkRouting` (`tir-admin-ui/testing/routing`) for every admin's gate: hard links,
+  refreshes, a trailing slash, links within, the not-found screen and the return from a sign-on.
+- `finishLughSignIn` now takes `redirectUri`.
+- A change's guard: text as `If-Match`, `{ held }` as `If-Held`, never both.
+- The error table: `ApiError.made` ("no" only for a 4xx or a 5xx busy or unavailable, else "maybe"),
+  `madeOf`, `evidence`, and `retryAfterMs` from a 429. Any 2xx is success, with a JSON body or none.
+- The spread: `Tir-Spread` or a body's `spread` read into `Versioned.spread`, `watchSpread`, and
+  `AdminShell` telling it above every screen until dismissed.
+- A creation's `Change-Id` (Lugh's web standard 1.5): `newChangeId` and `useChangeId`. It is sent
+  only when a client passes one, so a service must allow it in its preflight first.
+- The Overview's "You" card shows the subject once when the name is null.
+- The bars keep to the page's edges whatever room the screen keeps for its scrollbar (`--gutter`):
+  on Linux and Windows they sat 15 px outside it.
+
+Not exported yet: the host's session core (`src/host/`), written and tested, which the shared host
+takes up next.
+
+Gate, on the cluster's Pis (headless Chromium, Linux arm64): types clean; 295 of 295 tests in 28
+files; each of the twenty red commits seen to fail at its own commit. The first run found four
+faults the Mac had hidden, fixed before the tag. `LLMS.yaml` read whole against the release; it
+passes the LLMS.yaml checker, with `--stale`. Not proved: Firefox and WebKit, and the console's
+run of this tag.
