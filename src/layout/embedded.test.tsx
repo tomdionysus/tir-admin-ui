@@ -38,7 +38,7 @@ function mount(): ShadowRoot {
 
 	render(
 		<MemoryRouter>
-			<AdminShell embedded brand="Lir" sections={sections} scopes={[]} account={{ name: "Ada" }} status={{ label: "Two factors", live: true }} signOut={{ onSignOut: () => {} }}>
+			<AdminShell embedded brand="Lir" sections={sections} scopes={[]} account={{ name: "Ada" }} status={{ label: "Two factors", live: true }} signOut={{ onSignOut: () => {} }} pinned={<span>Saving</span>}>
 				<div className="page">
 					<p>Topics</p>
 				</div>
@@ -76,5 +76,8 @@ describe("AdminShell embedded in a shadow root", () => {
 		expect(box(".nav-item").left).toBeCloseTo(box(".page").left, 0);
 		expect(box(".status").right).toBeCloseTo(box(".page").right, 0);
 		expect(box(".status").top).toBeLessThan(box(".navbar").bottom);
+		// What stays in view keeps to the same edges, whatever room the screen's scrollbar takes.
+		expect(box(".pinned").left).toBeCloseTo(box(".page").left, 0);
+		expect(box(".pinned").right).toBeCloseTo(box(".page").right, 0);
 	});
 });
