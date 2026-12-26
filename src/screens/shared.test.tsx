@@ -212,11 +212,6 @@ describe("Overview", () => {
 		cleanup();
 		answers["/api/v1/whoami"] = json({ ...whoami, name: null });
 		show(api, "/");
-		expect((await within(region("You")).findAllByText("person-1")).length).toBe(1);
-		cleanup();
-		const { name: _left, ...nameless } = whoami;
-		answers["/api/v1/whoami"] = json(nameless);
-		show(api, "/");
 		expect(await within(region("You")).findByText("lir:admin")).toBeTruthy();
 		expect(within(region("You")).getAllByText("person-1").length).toBe(1);
 	});

@@ -94,7 +94,7 @@ export function Overview({ service, copy, dannan = false }: { service: string; c
 					{w => (
 						<>
 							<p className="you-name">{w.name ?? w.subject}</p>
-							<p className="muted mono">{w.subject}</p>
+							{w.name != null && <p className="muted mono">{w.subject}</p>}
 							<div className="chips">
 								{w.scopes.map(s => (
 									<span className="pill" key={s}>
