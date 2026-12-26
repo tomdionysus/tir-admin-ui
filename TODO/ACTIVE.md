@@ -29,10 +29,11 @@ Builds and tests go on a claimed Pi, not the Mac.
   scrollbars reserve nothing. The sub-sections and the pinned row had the same fault, untested.
   Red at 038de9d (the test now holds the pinned row too); green at 88ce5f4: the shell measures the
   gutter into `--gutter` (a layout effect and a ResizeObserver on the screen), and the embedded
-  bar's padding and the sub-sections' and pinned row's width keep to it. Waiting in the queue for
-  2 cores to run the file at both commits.
-- Then: the suite once; the reds at their commits by file; counts to the coordinator and Tir
-  Admin; ask for the merge and the 0.1.8 tag.
+  bar's padding and the sub-sections' and pinned row's width keep to it.
+- **The gate at 9602447, on corvus-saturn (2 cores, released):** typecheck clean; the suite once,
+  295 of 295 in 28 files. The gutter test red at 038de9d (2 failed, 15 px each).
+- Next: the 19 earlier red commits, each its test files once (queued); then ask, through the
+  coordinator, for the merge to develop and the 0.1.8 tag.
 - Next, in order (the coordinator's yes of 2026-12-25 to build now on this branch, unmerged and
   untagged, red first, counts to it; Pi runs keep their place, never ahead of the trial's builds):
   1. The host's session core, `src/host/`, behind ports: tokens in sessionStorage under keys
