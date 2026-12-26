@@ -57,6 +57,18 @@ describe("whether a refused change was made", () => {
 	});
 });
 
+describe("a refusal for too many requests", () => {
+	it("says when to try again, in milliseconds, from retry_after_ms beside the code", async () => {
+		expect((await refusal(429, { code: "rate_limited", message: "m", retry_after_ms: 1500 })).retryAfterMs).toBe(1500);
+	});
+
+	it("says nothing when the service gave no such number", async () => {
+		expect((await refusal(429, { code: "rate_limited", message: "m" })).retryAfterMs).toBeUndefined();
+		expect((await refusal(429, { code: "rate_limited", message: "m", retry_after_ms: "soon" })).retryAfterMs).toBeUndefined();
+		expect((await refusal(429, { code: "rate_limited", message: "m", retry_after_ms: -1 })).retryAfterMs).toBeUndefined();
+	});
+});
+
 describe("an error's evidence", () => {
 	it("is kept as the service gave it, unknown fields and all, for a person to judge by", async () => {
 		const evidence = { reachable: 1, needed: 2, members: 3, later: "kept" };
