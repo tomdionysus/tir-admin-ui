@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { ApiClient, ApiError } from "./api";
+import { ApiClient, ApiError, madeOf } from "./api";
 import { FakeTimer } from "./fakeTimer";
 
 class Client extends ApiClient {
@@ -54,6 +54,32 @@ describe("whether a refused change was made", () => {
 
 	it("may have been made when the client gave up waiting itself", () => {
 		expect(new ApiError(0, "timeout", "gave up").made).toBe("maybe");
+	});
+
+	it("may have been made when a 2xx answered something that is not JSON", async () => {
+		const request = (async () => new Response("<html>", { status: 200, headers: { "Content-Type": "text/html" } })) as typeof fetch;
+		const error = await new Client(request, new FakeTimer(), "https://zones.test", async () => "t").put().catch((e: unknown) => e);
+		expect(error).toBeInstanceOf(ApiError);
+		expect((error as ApiError).made).toBe("maybe");
+	});
+});
+
+describe("madeOf, for any error a change throws", () => {
+	it("answers the refusal's own word", async () => {
+		expect(madeOf(await refusal(409, { code: "no_majority", message: "m" }))).toBe("no");
+		expect(madeOf(await refusal(500, { code: "internal", message: "m" }))).toBe("maybe");
+	});
+
+	it("answers maybe for a lost connection, broken JSON, or anything else, since nobody knows", async () => {
+		const lost = (async () => {
+			throw new TypeError("Failed to fetch");
+		}) as typeof fetch;
+		const broken = (async () => new Response("{", { status: 200, headers: { "Content-Type": "application/json" } })) as typeof fetch;
+		for (const request of [lost, broken]) {
+			const error = await new Client(request, new FakeTimer(), "https://zones.test", async () => "t").put().catch((e: unknown) => e);
+			expect(madeOf(error)).toBe("maybe");
+		}
+		expect(madeOf("a string")).toBe("maybe");
 	});
 });
 
