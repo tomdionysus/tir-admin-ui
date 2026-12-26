@@ -38,7 +38,8 @@ Builds and tests go on a claimed Pi, not the Mac.
   fe3cac1, 84011e0, 250d81b, 95f4cf6).
 - **Waiting on the coordinator and the maintainer:** the merge to develop and the 0.1.8 tag, asked
   2026-12-26. On the yes: LLMS.yaml read whole, corrected and checked; the notes give the 14px base
-  (was 13px) and `finishLughSignIn`'s `redirectUri`.
+  (was 13px) and `finishLughSignIn`'s `redirectUri`, and that `Change-Id` is sent only when a
+  client passes one: a service must allow it in its preflight first (Tir Admin, 2026-12-26).
 - Next, in order (the coordinator's yes of 2026-12-25 to build now on this branch, unmerged and
   untagged, red first, counts to it; Pi runs keep their place, never ahead of the trial's builds):
   1. The host's session core, `src/host/`, behind ports: tokens in sessionStorage under keys
