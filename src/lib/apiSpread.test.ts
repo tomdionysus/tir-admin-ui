@@ -12,6 +12,7 @@ import { FakeTimer } from "./fakeTimer";
 
 class Client extends ApiClient {
 	put = () => this.changeVersioned<unknown>("PUT", "/zones/a", { ttl: 60 }, { held: '"3"' });
+	plain = () => this.change<unknown>("PUT", "/zones/a", { ttl: 60 });
 }
 
 function answering(status: number, body: unknown, headers: Record<string, string> = {}) {
@@ -42,6 +43,22 @@ describe("a change short of its spread", () => {
 		const answer = await answering(200, { spread: { held: 1, sought: 3 } }).put();
 		expect(answer.value).toBeUndefined();
 		expect(answer.spread).toEqual({ held: 1, sought: 3 });
+	});
+
+	it("tells the client's owner, whichever call made the change, so a person learns of it", async () => {
+		const told: unknown[] = [];
+		const client = answering(200, { name: "a" }, { "Tir-Spread": "held=1, sought=3" });
+		client.onSpread = spread => told.push(spread);
+		expect(await client.plain()).toEqual({ name: "a" });
+		await client.put();
+		expect(told).toEqual([
+			{ held: 1, sought: 3 },
+			{ held: 1, sought: 3 },
+		]);
+		const reached = answering(204, undefined);
+		reached.onSpread = spread => told.push(spread);
+		await reached.plain();
+		expect(told).toHaveLength(2);
 	});
 
 	it("has no spread when the change reached it, or the figures are not whole numbers", async () => {
