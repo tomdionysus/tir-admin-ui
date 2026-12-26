@@ -107,8 +107,16 @@ class LirApi extends ApiClient {
 }
 ```
 
-- `send` answers a `Versioned`: the `value` and its `etag`. Give that `etag` back to `change`, and it
-  goes as `If-Match`.
+- `send` answers a `Versioned`: the `value` and its `etag`. Give that `etag` back to `change` as its
+  `Guard`, chosen per route by where the service keeps the object (tir-admin's `docs/admin-api.md`,
+  "Changes"):
+  - as text, for an object decided by a majority: it goes as `If-Match` (and `"*"` means "it exists");
+  - as `{ held: etag }`, for an object kept in merged data: it goes as `If-Held`, never with
+    `If-Match`. It promises only that the answering node held what the person saw. A merged object's
+    change may also go with no guard.
+  - `412 <service>.not_held` comes back as an `ApiError` with the service's message, or, when it gives
+    none, `NOT_HELD`: "This node holds a different version from the one you were looking at. Reload
+    and try again." (The node may hold an older version as well as a newer one.)
 - A refusal is an `ApiError`, with the `status`, and the `code` and `message` the service gave as
   `{ "error": { "code", "message" } }`. `errorOf` makes any error a line of text.
 - Under a session cookie, a subclass overrides `ensureCsrf` to read the session and call `setCsrf`.

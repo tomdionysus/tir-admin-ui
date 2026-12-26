@@ -9,7 +9,7 @@
 // and under `vite dev` Vite forwards the service's paths to it, so a session cookie is simply sent
 // and no token is held here. `base` puts every path under a prefix (Louhi's /admin, say). A change
 // carries the session's CSRF token once the service has given it (setCsrf); a change to something
-// versioned carries the ETag it was read with.
+// versioned carries the ETag it was read with, as its guard.
 //
 // Given `bearer`, as a plugin in the console is, it signs each request with the token that answers
 // instead: the service is then on another origin, and neither a cookie nor a CSRF token is sent.
@@ -21,6 +21,18 @@ import type { Timer } from "../ports";
 import { stepUp } from "./challenge";
 
 export type Versioned<T> = { value: T; etag: string };
+
+// A change's guard (tir-admin's docs/admin-api.md, "Changes"), chosen per route by the service's
+// client, which knows where each object is kept:
+// - text, sent as `If-Match`: a tag for an object decided by a majority, or "*" for either kind;
+// - `{ held: tag }`, sent as `If-Held` and never with `If-Match`: an object kept in merged data. It
+//   promises only that the answering node held what the person saw.
+// A merged object's change may also go with no guard.
+export type Guard = string | { held: string };
+
+// What `<service>.not_held` means, when the service gives no words of its own. The node may hold an
+// older version as well as a newer one: one read from one node, changing through another.
+export const NOT_HELD = "This node holds a different version from the one you were looking at. Reload and try again.";
 
 export class ApiError extends Error {
 	status: number;
@@ -83,14 +95,14 @@ export class ApiClient {
 	}
 
 	// A change: a CSRF token first, then the request; the answer's value.
-	protected async change<T = void>(method: string, path: string, body?: unknown, etag?: string): Promise<T> {
+	protected async change<T = void>(method: string, path: string, body?: unknown, guard?: Guard): Promise<T> {
 		if (!this._bearer && !this.hasCsrf()) await this.ensureCsrf();
-		return (await this.send<T>(method, path, body, etag)).value;
+		return (await this.send<T>(method, path, body, guard)).value;
 	}
 
 	// One request: JSON both ways, the service's error shape ({ error: { code, message } }) as an
 	// ApiError, 204 as no value. `signal` ends it early, for an asker that no longer wants it.
-	protected async send<T>(method: string, path: string, body?: unknown, etag?: string, signal?: AbortSignal): Promise<Versioned<T>> {
+	protected async send<T>(method: string, path: string, body?: unknown, guard?: Guard, signal?: AbortSignal): Promise<Versioned<T>> {
 		const stop = new AbortController();
 		const unwanted = () => stop.abort(signal?.reason);
 		if (signal?.aborted) unwanted();
@@ -104,19 +116,20 @@ export class ApiClient {
 			});
 		});
 		try {
-			return await Promise.race([this._exchange<T>(stop.signal, method, path, body, etag), late]);
+			return await Promise.race([this._exchange<T>(stop.signal, method, path, body, guard), late]);
 		} finally {
 			cancel();
 			signal?.removeEventListener("abort", unwanted);
 		}
 	}
 
-	private async _exchange<T>(signal: AbortSignal, method: string, path: string, body?: unknown, etag?: string): Promise<Versioned<T>> {
+	private async _exchange<T>(signal: AbortSignal, method: string, path: string, body?: unknown, guard?: Guard): Promise<Versioned<T>> {
 		const headers: Record<string, string> = { Accept: "application/json" };
 		if (body !== undefined) headers["Content-Type"] = "application/json";
 		if (this._bearer) headers["Authorization"] = `Bearer ${await this._bearer()}`;
 		else if (method !== "GET" && method !== "HEAD" && this._csrf) headers["X-CSRF-Token"] = this._csrf;
-		if (etag !== undefined) headers["If-Match"] = etag;
+		if (typeof guard === "string") headers["If-Match"] = guard;
+		else if (guard !== undefined) headers["If-Held"] = guard.held;
 		const url = this.base + path;
 		const response = await this._fetch(url, { method, credentials: this._bearer ? "omit" : "same-origin", headers, body: json(body), signal });
 		const version = response.headers.get("etag") ?? "";
@@ -137,7 +150,8 @@ export class ApiClient {
 		if (!response.ok) {
 			const code: string = parsed?.error?.code ?? "unknown";
 			if (response.status === 403) this.onForbidden(code);
-			throw new ApiError(response.status, code, parsed?.error?.message ?? response.statusText);
+			const fallback = code.endsWith(".not_held") ? NOT_HELD : response.statusText;
+			throw new ApiError(response.status, code, parsed?.error?.message ?? fallback);
 		}
 		return { value: parsed as T, etag: version };
 	}

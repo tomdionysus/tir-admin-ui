@@ -94,7 +94,7 @@ The embedded shell draws the sections and the status. The console's bar has the 
 and the way out. It fills the height of what holds it.
 
 The service is on another origin than the console, so it answers CORS for what the client sends and
-reads: the headers `Authorization`, `Content-Type` and `If-Match`, every method its API uses, and
+reads: the headers `Authorization`, `Content-Type`, `If-Match` and `If-Held`, every method its API uses, and
 `ETag` and `WWW-Authenticate` exposed.
 
 An event has no length limit, as with the browser's own EventSource. `BearerEvents` takes the
