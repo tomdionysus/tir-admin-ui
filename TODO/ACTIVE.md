@@ -22,14 +22,15 @@ Builds and tests go on a claimed Pi, not the Mac.
   - `routing.ts`'s `valid`: a spelt name ("~.") counted as a trailing dot, so a case without one
     passed into the hard links; a spelt name no longer counts.
   - The two files run again: 20 passed, 2 failed.
-- **Open, the 2 left:** `embedded.test.tsx` "starts the sections and ends the status at the page's
-  edges" at 414 and 1100 px: the sections sit 15 px outside `.page`. The screen's
+- The 2 left: `embedded.test.tsx` "starts the sections and ends the status at the page's edges"
+  at 414 and 1100 px: the sections sat 15 px outside `.page`. The screen's
   `scrollbar-gutter: stable both-edges` reserves a classic scrollbar's width on each side on Linux
-  (and Windows); the embedded bar reserves none. Since 0.1.1; earlier gates ran on the Mac, whose
-  overlay scrollbars reserve nothing. A real misalignment, so the test stays. A fix changes the
-  shell's layout (the bar inside the same gutter: the bar a scroll container with the same gutter
-  and its parts in a centred `var(--page)` column, or one scroller for the whole shell with sticky
-  bars); Tir Admin asked, since the console mounts it.
+  and Windows, and the embedded bar reserved none; earlier gates ran on the Mac, whose overlay
+  scrollbars reserve nothing. The sub-sections and the pinned row had the same fault, untested.
+  Red at 038de9d (the test now holds the pinned row too); green at 88ce5f4: the shell measures the
+  gutter into `--gutter` (a layout effect and a ResizeObserver on the screen), and the embedded
+  bar's padding and the sub-sections' and pinned row's width keep to it. Waiting in the queue for
+  2 cores to run the file at both commits.
 - Then: the suite once; the reds at their commits by file; counts to the coordinator and Tir
   Admin; ask for the merge and the 0.1.8 tag.
 - Next, in order (the coordinator's yes of 2026-12-25 to build now on this branch, unmerged and
