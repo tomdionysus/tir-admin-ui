@@ -13,9 +13,17 @@ library, with no visual jarring between them, and indifferent to the path they a
 Work goes on branch `feature/one-look`. No tag without the coordinator's yes and the maintainer's.
 Builds and tests go on a claimed Pi, not the Mac.
 
-**State of the branch (2026-12-25):**
-- Written and committed, but **not yet typechecked or tested**. The gate waits for 2 cores on a Pi
-  (`claim-board wait` in the background).
+**State of the branch (2026-12-26, first gate run on corvus-jupiter, 2 cores, claimed until 18:57Z):**
+- `npm ci`, then typecheck: two errors, fixed (`lughIssuer.ts` `body["error"]`, the test clock's
+  type in `session.test.ts`); typecheck then clean.
+- The suite once at the head, 2 workers: **291 passed, 4 failed (295; 28 files, 2 failing)**.
+  - `src/layout/embedded.test.tsx`: the background expects the dark set's rgb(12, 14, 16), and
+    headless Chromium prefers light (the light set came after the test was written); and the
+    sections start 15 px left of `.page` at 414 and 1100 px wide (1600 passes).
+  - `src/testing/routing.test.ts`: "refuse a case without ... a trailing dot ..." gets the hard-link
+    (%2F) fault before the trailing-dot one; the harness's order of checks or the test's case.
+- Next: fix those four, run the two files, then the suite once; show the reds at their commits by
+  file; release the claim; counts to the coordinator and Tir Admin; then ask for the merge and tag.
   - `tokens.css`: dark and light colours, plus type, line, weight and space tokens, with
     `color-scheme: light dark`.
   - `admin.css` on the tokens, with the base size moved to 14px. It adds links, the focus ring,

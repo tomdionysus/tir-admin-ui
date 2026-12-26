@@ -42,7 +42,7 @@ export class LughIssuer implements Issuer {
 	private async _token(form: Record<string, string>): Promise<Tokens> {
 		const answer = await this._post("token", form);
 		const body = (await answer.json().catch(() => ({}))) as Record<string, unknown>;
-		if (answer.status !== 200) throw new Error(`Lugh gave no token: ${String(body.error ?? answer.status)}`);
+		if (answer.status !== 200) throw new Error(`Lugh gave no token: ${String(body["error"] ?? answer.status)}`);
 		const { access_token: access, expires_in: lifetime, refresh_token: refresh, id_token: idToken } = body;
 		if (typeof access !== "string" || typeof lifetime !== "number") throw new Error("Lugh's answer has no access token or lifetime");
 		const tokens: Tokens = { access, expiresAt: this._clock.now() + lifetime * 1000 };

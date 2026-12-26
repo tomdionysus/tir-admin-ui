@@ -65,7 +65,7 @@ class FakeIssuer implements Issuer {
 	}
 }
 
-const clock = { time: 1_000_000, now: () => clock.time } satisfies Clock & { time: number };
+const clock: Clock & { time: number } = { time: 1_000_000, now: () => clock.time };
 const BASE = "/zones-admin/";
 const WAIT = 500;
 
