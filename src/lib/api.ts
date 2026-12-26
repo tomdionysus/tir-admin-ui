@@ -123,6 +123,9 @@ export class ApiClient {
 	onUnauthorised: (acr?: string, maxAge?: number) => void = () => {};
 	// Told when the service answers 403, with its error code: a step-up the UI may offer.
 	onForbidden: (code: string) => void = () => {};
+	// Told when a merged change answers short of its spread, whichever call made it, so the shell can
+	// say so even where a screen used `change` and kept only the value.
+	onSpread: (spread: Spread) => void = () => {};
 
 	protected readonly base: string;
 
@@ -206,7 +209,9 @@ export class ApiClient {
 		const answer = (parsed: unknown): Versioned<T> => {
 			const spread = spreadOf(response.headers.get("tir-spread"), parsed);
 			const value = (spreadAlone(parsed) ? undefined : parsed) as T;
-			return spread ? { value, etag: version, spread } : { value, etag: version };
+			if (!spread) return { value, etag: version };
+			this.onSpread(spread);
+			return { value, etag: version, spread };
 		};
 
 		// Before the body is read: a 401 ends the session whatever comes with it.

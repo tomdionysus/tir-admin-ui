@@ -125,6 +125,9 @@ class LirApi extends ApiClient {
   from the body's top-level `"spread"`, else from the `Tir-Spread: held=<n>, sought=<m>` header,
   and left out when the change reached its spread. A body holding `spread` alone answers no value.
   Hand it to `Messages`' `spread`, which says it beside what was done (`spreadText` gives the words).
+  Whichever call made the change, `change` included, the client also tells its owner through
+  `onSpread(spread)`, beside `onUnauthorised` and `onForbidden`, so the shell can say it where a
+  screen kept only the value.
 - A refusal is an `ApiError`, with the `status`, and the `code` and `message` the service gave as
   `{ "error": { "code", "message" } }`. `errorOf` makes any error a line of text. It also carries:
   - `made`: `"no"` after any 4xx (`no_majority` included) and after 503 `busy` or `unavailable`;
