@@ -63,11 +63,13 @@
 	flex: none;
 }
 
-/* The second level of sections, and what stays in view on every screen: as wide as the page. */
+/* The second level of sections, and what stays in view on every screen: as wide as the page, and
+   no wider than the screen leaves it between its scrollbar gutters (`--gutter`, which the shell
+   measures). */
 .admin > .navbar.sub,
 .admin > .pinned {
 	width: 100%;
-	max-width: var(--page);
+	max-width: min(var(--page), 100% - 2 * var(--gutter, 0px));
 	margin: 0 auto;
 }
 
@@ -107,7 +109,7 @@
    edges of the page below them. */
 .admin.embedded .topbar {
 	grid-template-columns: minmax(0, 1fr) auto;
-	padding-inline: max(0px, (100% - var(--page)) / 2);
+	padding-inline: max(var(--gutter, 0px), (100% - var(--page)) / 2);
 }
 
 .admin.embedded .navbar {

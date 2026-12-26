@@ -7,7 +7,7 @@
 
 /** @jsxRuntime automatic */
 
-import { useContext, useEffect, useState, type ReactNode } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link } from "react-router";
 
 import { spreadText } from "../components/Messages";
@@ -32,6 +32,22 @@ function SpreadNotice() {
 			</button>
 		</div>
 	);
+}
+
+// The room the screen keeps for its scrollbar on each side, as `--gutter` on the shell, so the bars
+// above it keep to the page's edges: a classic scrollbar (Linux, Windows) takes room an overlay one
+// (macOS) does not, and no stylesheet can know which.
+function useGutter(shell: RefObject<HTMLDivElement | null>, screen: RefObject<HTMLElement | null>) {
+	useLayoutEffect(() => {
+		const outer = shell.current;
+		const inner = screen.current;
+		if (!outer || !inner) return;
+		const measure = () => outer.style.setProperty("--gutter", `${(inner.offsetWidth - inner.clientWidth) / 2}px`);
+		measure();
+		const watch = new ResizeObserver(measure);
+		watch.observe(inner);
+		return () => watch.disconnect();
+	}, [shell, screen]);
 }
 
 export type AdminShellProps = {
@@ -65,8 +81,11 @@ export type AdminShellProps = {
 export function AdminShell({ brand, home = "/", sections, scopes, account, status, signOut, notice, pinned, footer, host, embedded = false, children }: AdminShellProps) {
 	// The console's page has its banner already.
 	const Bar = embedded ? "div" : "header";
+	const shell = useRef<HTMLDivElement>(null);
+	const screen = useRef<HTMLElement>(null);
+	useGutter(shell, screen);
 	return (
-		<div className={embedded ? "admin embedded" : "admin"}>
+		<div ref={shell} className={embedded ? "admin embedded" : "admin"}>
 			<Bar className="topbar">
 				{!embedded && (
 					<Link className="brand" to={home}>
@@ -108,7 +127,7 @@ export function AdminShell({ brand, home = "/", sections, scopes, account, statu
 			<SubNavBar sections={sections} scopes={scopes} />
 			{pinned !== undefined && pinned !== null && <div className="pinned">{pinned}</div>}
 
-			<main className="screen">
+			<main ref={screen} className="screen">
 				<SpreadNotice />
 				{notice}
 				{children}
