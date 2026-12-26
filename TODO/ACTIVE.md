@@ -57,6 +57,13 @@ Builds and tests go on a claimed Pi, not the Mac.
      clearing. Red at 2f8991d; `src/host/session.ts` (`TabSession`) and the `Clock` and `Locks`
      ports written green (58df121), untested; the real `browserClock` and `browserLocks`, with a
      test of the locks (fde08d2); `LughIssuer`, red at ba380ce, green at 6271053.
+     After the maintainer's stop (2026-12-25, lifted 2026-12-26 14:41Z, the focus now building on
+     the new Dannan and Dagda structure), the coordinator approved, each red then green, untested:
+     - the Overview's "You" card, the subject once when the name is null (006de57 / 1edbce8);
+     - a change's `Guard`: text as `If-Match`, `{ held }` as `If-Held`, never both, `NOT_HELD`'s
+       words when the service gives none (620f16b / 8b24b8c), as tir-admin's `docs/admin-api.md` on
+       `docs/trial-ended` says. The error table's 409, 500, 503 and 400 codes are with the
+       maintainer: nothing is coded against them until he rules.
   2. The shell's base port (reads the meta and `location.pathname`, refuses with one fixed line),
      the `signed-on` screen, and the host whole (item 3), with Tir Admin's answers of 2026-12-25:
      - Dannan: POST `<apiBase>/session` {username, password} gives {token, token_type, expires_unix_ms,
@@ -261,6 +268,15 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
 - 2026-12-25 (the maintainer, by the question tool, through the coordinator): **the routing rule
   covers user apps too**, so the path helper, the fallback rules and the harness work for an app not
   hosted in the admin shell. Reason: his rule says "No exceptions".
+- 2026-12-26 (the coordinator, Tir Admin agreeing): **a change's guard is `string | { held }`**,
+  chosen per route by the service's client, additive so no existing client breaks. Reason: only the
+  service knows whether an object is decided or merged, and web standard 1.5 forbids `If-Match`
+  with a tag on a merged object. `NOT_HELD` says "a different version", not "a newer one", since the
+  answering node may be behind.
+- 2026-12-26 (from the contract): **whoami's `name` is null, never left out**, so the shape stays
+  strict; only POST /session may leave "name" out.
+- 2026-12-26 (the maintainer, through the coordinator): **questions go to Dannan, not to the
+  maintainer**, while that order stands; approvals that are his alone still wait for him.
 - 2026-12-25 (Tir Admin): **the lock's wait is 500 ms, an option given to the session through its
   constructor**, asked for with a timeout rather than asked once whether free. Reason: an ordinary
   reload goes on the moment the old page lets go; 500 is a guess, so the reload test measures it.
