@@ -212,7 +212,8 @@ describe("Overview", () => {
 		cleanup();
 		answers["/api/v1/whoami"] = json({ ...whoami, name: null });
 		show(api, "/");
-		expect((await within(region("You")).findAllByText("person-1")).length).toBe(2);
+		expect(await within(region("You")).findByText("lir:admin")).toBeTruthy();
+		expect(within(region("You")).getAllByText("person-1").length).toBe(1);
 	});
 
 	it("shows the node's checks by their outcome, with the detail given", async () => {

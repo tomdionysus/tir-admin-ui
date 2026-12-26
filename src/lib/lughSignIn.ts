@@ -22,12 +22,25 @@ export type LughSignInConfig = {
 	scope?: string;
 };
 
-// What the service's back end exchanges for its session.
-export type LughCode = { code: string; codeVerifier: string; redirectUri: string };
+// What the service's back end exchanges for its session, and where the person goes after: the path
+// they asked for, as it was encoded, or the base.
+export type LughCode = { code: string; codeVerifier: string; redirectUri: string; returnTo: string };
 
-const KEY = "lugh-sign-in";
+// The key carries the return address, so the base: two admins on one origin never meet.
+const keyOf = (redirectUri: string) => `lugh-sign-in ${redirectUri}`;
 
-function base64url(bytes: Uint8Array): string {
+// The path kept, if it is a path on the return address's origin under its base (the base is where
+// `<base>signed-on` stands), else the base. The test is on the path as a browser would resolve it,
+// so "..", "%2e%2e", "//host" and "\" cannot lead out.
+function returnPath(kept: unknown, redirectUri: string): string {
+	const back = new URL(redirectUri);
+	const base = new URL(".", back).pathname;
+	if (typeof kept !== "string" || !kept.startsWith(base) || kept.includes("\\")) return base;
+	const resolved = new URL(kept, back);
+	return resolved.origin === back.origin && resolved.pathname.startsWith(base) ? kept : base;
+}
+
+export function base64url(bytes: Uint8Array): string {
 	let text = "";
 	for (const byte of bytes) text += String.fromCharCode(byte);
 	return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -38,13 +51,14 @@ export async function challengeOf(verifier: string, entropy: Entropy): Promise<s
 	return base64url(await entropy.sha256(verifier));
 }
 
-// Where the browser goes to sign in by Lugh; the verifier and state are kept in `storage` for the
-// way back. 32 random bytes of verifier, 16 of state. Given what a step-up challenge asked for, it asks
-// Lugh for that level (`acr_values`) and a sign-on no older than that (`max_age`).
-export async function lughSignInUrl(config: LughSignInConfig, storage: Storage, entropy: Entropy, stepUp: StepUp = {}): Promise<string> {
+// Where the browser goes to sign in by Lugh; the verifier, the state and `returnTo` (the path the
+// person asked for, as encoded) are kept in `storage` for the way back. 32 random bytes of verifier,
+// 16 of state. Given what a step-up challenge asked for, it asks Lugh for that level (`acr_values`)
+// and a sign-on no older than that (`max_age`).
+export async function lughSignInUrl(config: LughSignInConfig, storage: Storage, entropy: Entropy, stepUp: StepUp = {}, returnTo?: string): Promise<string> {
 	const verifier = base64url(entropy.bytes(32));
 	const state = base64url(entropy.bytes(16));
-	storage.setItem(KEY, JSON.stringify({ verifier, state, redirectUri: config.redirectUri }));
+	storage.setItem(keyOf(config.redirectUri), JSON.stringify({ verifier, state, returnTo }));
 	const url = new URL(config.authorizationEndpoint);
 	url.searchParams.set("response_type", "code");
 	url.searchParams.set("client_id", config.clientId);
@@ -58,17 +72,18 @@ export async function lughSignInUrl(config: LughSignInConfig, storage: Storage, 
 	return url.toString();
 }
 
-// The way back from Lugh (the redirect page's query): the code and the verifier for the service's back
-// end, or why not. The state must be the one sent, and is good once.
-export function finishLughSignIn(search: string, storage: Storage): LughCode | { error: string } {
+// The way back from Lugh (the query at `redirectUri`): the code and the verifier for the service's
+// back end and where to go next, or why not. The state must be the one sent, and is good once;
+// nothing from a query with another state is shown, Lugh's refusal included, as anyone can write one.
+export function finishLughSignIn(search: string, storage: Storage, redirectUri: string): LughCode | { error: string } {
 	const answer = new URLSearchParams(search);
-	const kept = storage.getItem(KEY);
-	storage.removeItem(KEY);
-	if (answer.get("error")) return { error: `Lugh refused the sign-in: ${answer.get("error_description") || answer.get("error")}` };
+	const kept = storage.getItem(keyOf(redirectUri));
+	storage.removeItem(keyOf(redirectUri));
 	if (!kept) return { error: "no sign-in by Lugh was started here" };
-	const { verifier, state, redirectUri } = JSON.parse(kept) as { verifier: string; state: string; redirectUri: string };
+	const { verifier, state, returnTo } = JSON.parse(kept) as { verifier: string; state: string; returnTo?: string };
 	if (answer.get("state") !== state) return { error: "the sign-in came back with another state" };
+	if (answer.get("error")) return { error: `Lugh refused the sign-in: ${answer.get("error_description") || answer.get("error")}` };
 	const code = answer.get("code");
 	if (!code) return { error: "the sign-in came back without a code" };
-	return { code, codeVerifier: verifier, redirectUri };
+	return { code, codeVerifier: verifier, redirectUri, returnTo: returnPath(returnTo, redirectUri) };
 }

@@ -38,7 +38,7 @@ function mount(): ShadowRoot {
 
 	render(
 		<MemoryRouter>
-			<AdminShell embedded brand="Lir" sections={sections} scopes={[]} account={{ name: "Ada" }} status={{ label: "Two factors", live: true }} signOut={{ onSignOut: () => {} }}>
+			<AdminShell embedded brand="Lir" sections={sections} scopes={[]} account={{ name: "Ada" }} status={{ label: "Two factors", live: true }} signOut={{ onSignOut: () => {} }} pinned={<span>Saving</span>}>
 				<div className="page">
 					<p>Topics</p>
 				</div>
@@ -55,10 +55,12 @@ describe("AdminShell embedded in a shadow root", () => {
 		expect(root.textContent).toContain("Topics");
 		for (const part of [".brand", ".account", ".bottombar"]) expect(root.querySelector(part)).toBeNull();
 		const shell = getComputedStyle(root.querySelector(".admin")!);
-		expect(shell.backgroundColor).toBe("rgb(12, 14, 16)");
+		// The background of the set the reader's scheme chooses: dark #0c0e10, light #f4f5f7.
+		const background = matchMedia("(prefers-color-scheme: light)").matches ? "rgb(244, 245, 247)" : "rgb(12, 14, 16)";
+		expect(shell.backgroundColor).toBe(background);
 		expect(shell.height).toBe("300px");
 		expect(shell.fontFamily).toContain("Roboto Variable");
-		expect(getComputedStyle(document.body).backgroundColor).not.toBe("rgb(12, 14, 16)");
+		expect(getComputedStyle(document.body).backgroundColor).not.toBe(background);
 	});
 
 	it("leaves the page's one banner to the console", () => {
@@ -74,5 +76,8 @@ describe("AdminShell embedded in a shadow root", () => {
 		expect(box(".nav-item").left).toBeCloseTo(box(".page").left, 0);
 		expect(box(".status").right).toBeCloseTo(box(".page").right, 0);
 		expect(box(".status").top).toBeLessThan(box(".navbar").bottom);
+		// What stays in view keeps to the same edges, whatever room the screen's scrollbar takes.
+		expect(box(".pinned").left).toBeCloseTo(box(".page").left, 0);
+		expect(box(".pinned").right).toBeCloseTo(box(".page").right, 0);
 	});
 });

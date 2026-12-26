@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 
 import { Confirm, useConfirm } from "./Confirm";
-import { Messages } from "./Messages";
+import { Messages, spreadText } from "./Messages";
 import { NavBar } from "./NavBar";
 
 afterEach(cleanup);
@@ -181,5 +181,15 @@ describe("Messages", () => {
 		render(<Messages message="Saved" />);
 		expect(screen.queryByRole("alert")).toBeNull();
 		expect(screen.getByText("Saved")).toBeTruthy();
+	});
+
+	it("says, beside what was done, how far a merged change has reached when it is short of its spread", () => {
+		render(<Messages message="Saved" spread={{ held: 1, sought: 3 }} />);
+		expect(screen.getByText("Saved")).toBeTruthy();
+		expect(screen.getByText(spreadText({ held: 1, sought: 3 }))).toBeTruthy();
+		expect(spreadText({ held: 1, sought: 3 })).toBe("Held by 1 of the 3 nodes it is meant for so far; the others take it when they can be reached.");
+		cleanup();
+		render(<Messages message="Saved" />);
+		expect(screen.queryByText(/nodes it is meant for/)).toBeNull();
 	});
 });

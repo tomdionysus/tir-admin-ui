@@ -10,8 +10,108 @@ on 2026-12-14 (Decisions).
 **In progress: one look (the maintainer's ruling of 2026-12-25, relayed by the coordinator and
 Tir Admin).** Admin interfaces are containers for their plugin, combinable in the console, on this
 library, with no visual jarring between them, and indifferent to the path they are served under.
-Work goes on branch `feature/one-look`, not yet made. No tag without the coordinator's yes and the
-maintainer's. Builds and tests go on a claimed Pi, not the Mac. Order, 1 to 5:
+Work goes on branch `feature/one-look`. No tag without the coordinator's yes and the maintainer's.
+Builds and tests go on a claimed Pi, not the Mac.
+
+**State of the branch (2026-12-26, first gate run on corvus-jupiter, 2 cores, claim released):**
+- `npm ci`, then typecheck: two errors, fixed (`lughIssuer.ts` `body["error"]`, the test clock's
+  type in `session.test.ts`); typecheck then clean.
+- The suite once at the head, 2 workers: 291 passed, 4 failed (295; 28 files). Fixed since:
+  - `embedded.test.tsx`'s background: it expected the dark set, and headless Chromium prefers
+    light; it now expects the set the scheme chooses.
+  - `routing.ts`'s `valid`: a spelt name ("~.") counted as a trailing dot, so a case without one
+    passed into the hard links; a spelt name no longer counts.
+  - The two files run again: 20 passed, 2 failed.
+- The 2 left: `embedded.test.tsx` "starts the sections and ends the status at the page's edges"
+  at 414 and 1100 px: the sections sat 15 px outside `.page`. The screen's
+  `scrollbar-gutter: stable both-edges` reserves a classic scrollbar's width on each side on Linux
+  and Windows, and the embedded bar reserved none; earlier gates ran on the Mac, whose overlay
+  scrollbars reserve nothing. The sub-sections and the pinned row had the same fault, untested.
+  Red at 038de9d (the test now holds the pinned row too); green at 88ce5f4: the shell measures the
+  gutter into `--gutter` (a layout effect and a ResizeObserver on the screen), and the embedded
+  bar's padding and the sub-sections' and pinned row's width keep to it.
+- **The gate at 9602447, on corvus-saturn (2 cores, released):** typecheck clean; the suite once,
+  295 of 295 in 28 files. The gutter test red at 038de9d (2 failed, 15 px each).
+- The 19 earlier red commits, each its test files once, on corvus-saturn (released): every one
+  red, by a missing export or module or by the wrong behaviour (250662b, 0ee70e5, e572e4b, 1679a45,
+  3acf25c, 5eb65e1, 6c97cbc, cdafb5e, 2f8991d, ba380ce, 006de57, 620f16b, a2360de, e68827b, 57764ff,
+  fe3cac1, 84011e0, 250d81b, 95f4cf6).
+- **Waiting on the coordinator and the maintainer:** the merge to develop and the 0.1.8 tag, asked
+  2026-12-26. On the yes: LLMS.yaml read whole, corrected and checked; the notes give the 14px base
+  (was 13px) and `finishLughSignIn`'s `redirectUri`, and that `Change-Id` is sent only when a
+  client passes one: a service must allow it in its preflight first (Tir Admin, 2026-12-26).
+- Next, in order (the coordinator's yes of 2026-12-25 to build now on this branch, unmerged and
+  untagged, red first, counts to it; Pi runs keep their place, never ahead of the trial's builds):
+  1. The host's session core, `src/host/`, behind ports: tokens in sessionStorage under keys
+     carrying the base; a Web Lock named by a random id kept beside them, a copy (another tab still
+     holds it after a short wait) dropping its tokens unrevoked and signing on afresh; a mark around
+     each refresh, a page that finds it not using that refresh token; sign-out revoking at Lugh and
+     clearing. Red at 2f8991d; `src/host/session.ts` (`TabSession`) and the `Clock` and `Locks`
+     ports written green (58df121), untested; the real `browserClock` and `browserLocks`, with a
+     test of the locks (fde08d2); `LughIssuer`, red at ba380ce, green at 6271053.
+     After the maintainer's stop (2026-12-25, lifted 2026-12-26 14:41Z, the focus now building on
+     the new Dannan and Dagda structure), the coordinator approved, each red then green, untested:
+     - the Overview's "You" card, the subject once when the name is null (006de57 / 1edbce8);
+     - a change's `Guard`: text as `If-Match`, `{ held }` as `If-Held`, never both, `NOT_HELD`'s
+       words when the service gives none (620f16b / 8b24b8c), as tir-admin's `docs/admin-api.md` on
+       its develop says (eef040d, the contract with the spread; the documents branches are gone);
+     - after the maintainer's ruling on the error table (2026-12-26): `ApiError.made` ("no" or
+       "maybe") and `evidence` (a2360de / e18605b), and `retryAfterMs` from 429's `retry_after_ms`
+       (e68827b / 6527b1c);
+     - any 2xx is success, with a JSON body or none (57764ff / 0c7f330);
+     - Tir Admin's review: `made` "no" only for a 4xx or a 5xx busy or unavailable, so a 2xx not
+       JSON is "maybe"; `madeOf(error)` answering "maybe" for anything not an `ApiError`
+       (fe3cac1 / e002196).
+     - a merged change short of its spread (names from Dannan's kit through the coordinator:
+       header `Tir-Spread: held=<n>, sought=<m>`, top-level body field `"spread"`, on a 200 or 201,
+       a success): `changeVersioned` answering `Versioned.spread`, the body's else the header's,
+       whole numbers only; a body of `spread` alone as no value; `spreadText` and `Messages`'
+       `spread` (84011e0 / 55024c8); telling of it whichever call made the change (Tir Admin's
+       point that `change` alone would lose it): first `onSpread` (fc20635 / a42f0ce), then, since
+       each plugin makes its own client and the console never sees its answers,
+       `watchSpread(watcher)` for any number of watchers and `AdminShell` saying it above every
+       screen, hosted and standalone, until dismissed (250d81b / 25d822f).
+     - Lugh's request: a creation's `Change-Id` (its web standard 1.5): `change` and
+       `changeVersioned` take `changeId` after the guard; `newChangeId(entropy)` and
+       `useChangeId(entropy, body)`, held across retries, new on another body or `next()`
+       (95f4cf6 / 525125c). Lugh answers a creation still being made with 503 `timed_out`
+       ("maybe"), so the error table stands; its dashboard takes this up at 0.1.8's tag.
+  2. The shell's base port (reads the meta and `location.pathname`, refuses with one fixed line),
+     the `signed-on` screen, and the host whole (item 3), with Tir Admin's answers of 2026-12-25:
+     - Dannan: POST `<apiBase>/session` {username, password} gives {token, token_type, expires_unix_ms,
+       subject, name?, scopes}; no refresh; a 401 at any time means ask for the password again;
+       DELETE `<apiBase>/session` signs out. With no "name" the page shows the subject (the
+       coordinator's ruling): the host's tests cover an answer with no name.
+     - Lugh: POST `<issuer>/oauth2/token`, a form with client_id and no secret; refresh tokens
+       rotate on every use, and a scope must never be asked for on a refresh (Lugh spends the token
+       first); the id_token from the first exchange is kept for logout's id_token_hint. Revoke at
+       `<issuer>/oauth2/revoke` (token, client_id), then clear, then go to `<issuer>/oauth2/logout`;
+       a failed revoke holds nothing up. The console's `src/signon/lughSignOn.ts` is the reference.
+     - The reload test prints how long the lock's wait really was, in all three browsers on a Pi.
+  3. Playwright Test 1.66.1 in the library: `checkRouting` over a served build at a base not "/",
+     and the shell's own tests: a duplicated tab, both refreshing, neither signed out; a reload while
+     a refresh is held back, still on the screen; an ordinary reload not redirecting.
+  4. **Ahead of the services:** a service with merged objects needs `If-Held` from a tagged library
+     before its conformance reaches a live node (Manannan already refuses a tag in `If-Match`; Tir
+     Admin, 2026-12-26). So this gate, then a tag on the coordinator's and the maintainer's yes,
+     come first; the host work below may follow the tag.
+  4a. When the wait wakes: `npm ci`; each red at its commit; then `nice -n 19 npm run check` at the
+     head with 2 workers. Fix, release, send the counts to the coordinator and Tir Admin.
+  5. Tell Tir Admin when the shell, the path helper, the source check and checkRouting are on a
+     commit others can use.
+- **Routing (the maintainer, 2026-12-25):** "Proper grown up RESTful paths, no amateur-hour hash or
+  query routing, real paths, path base injection (that's what the admin shell is for), refreshes
+  work properly, hard linking works properly. No exceptions." It covers user apps too.
+  - The design is accepted by the coordinator: `../tir-admin/docs/admin-base.md` (Tir Admin's, read
+    only). Items 10 and 11 hold the host's rules: tokens, Lugh's included, in sessionStorage for the
+    tab (the maintainer); `signed-on` reserved; the duplicated tab and the lost refresh. User apps
+    follow items 1 to 3, 7, 8, 10 and 11.
+  - %2F passing HAProxy and Aonbharr is not shown yet (Tir Admin tries it on the trial): never state
+    it as fact in the docs.
+  - Withdrawn: the "-" marker, the index.html exception, and the manifest-base helpers.
+    `besideModule` stays.
+
+Order, 1 to 5:
 
 1. **Theme.**
    - `color-scheme` set.
@@ -24,25 +124,15 @@ maintainer's. Builds and tests go on a claimed Pi, not the Mac. Order, 1 to 5:
      tag's notes).
    - **Dark and light** (the maintainer): a light set beside the dark, chosen by
      `prefers-color-scheme`, all through the tokens.
-2. **Run-time base path** (the maintainer: "run-time base path handling and that should be in the
-   common lib").
-   - Every admin works under any path prefix and at a host's root.
-   - The library offers helpers that build assets, API calls and links from the base.
-   - Tir Admin's rule: a service's base is the URL the manifest was found at, with
-     `/.well-known/tir-admin.json` removed; an entry or "password" without a leading slash resolves
-     against it.
-   - Owed to Tir Admin before building: one way, for the shared host and the console alike, to find
-     the base on a reload of a deep address before any script loads, checked against the console's
-     hash-pinned CSP.
-   - A path in the console's address list or the manifest's entry is a contract change, which Tir
-     Admin takes to the coordinator.
+2. **Routing and the injected base**: see "Routing" above. The source check and the harness are
+   written; the shell's base comes with item 3.
 3. **One standalone host for every service.**
    - It mounts the plugin's own module by `mount(root, host)`.
    - The plugin always draws `AdminShell` embedded. The host draws the wordmark, the account,
      sign-out and a line saying why the session ended.
    - Two sign-ons only: Dannan's `POST /session` (bearer token), and Lugh where issuers are
      configured. No token field and no token in a page's files.
-   - The token is kept in `sessionStorage` for the tab: a reload stays signed in, and closing the tab
+   - The token is kept in `sessionStorage` for the tab, under a key carrying the base: a reload stays signed in, and closing the tab
      signs out (the maintainer, 2026-12-25). The strict CSP that makes this safe is kept.
    - No host name in code.
    - `docs/using.md` is rewritten for it; `docs/plugins.md` is Tir Admin's.
@@ -65,10 +155,11 @@ maintainer's. Builds and tests go on a claimed Pi, not the Mac. Order, 1 to 5:
    2026-12-25).
 
 The gate on the Pis:
-- Tir Admin found Node 24.23.0 and Playwright's chromium-1260 on saturn, neptune and mars. Check that
-  this library's Playwright uses that build.
-- The coordinator's order: a build dependency goes on all four Pis (one core claimed while
-  installing), with the list sent for its tally. Jupiter is down; do it when it returns.
+- The coordinator's tally: Node 24 at `/opt/node-24`, and Playwright 1.66.1's browsers in
+  `/root/.cache/ms-playwright`, on all four Pis. Nothing needs installing, since Playwright was
+  raised to match.
+- If anything is ever installed, set `PLAYWRIGHT_SKIP_BROWSER_GC=1`, so builds that Lugh and Tir
+  Admin use are not deleted, and send the coordinator only what was added.
 - If Chromium will not run on a Pi, tell the coordinator before choosing anything else.
 
 Tir Admin's develop is 5cc9d38 (its ids from before 2026-12-14 are stale). The coordinator has
@@ -176,8 +267,71 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
   three sit on the plugin's side of `PluginHost`.
 - 2026-12-25 (this session): **one base size of 14px**, the console's. These screens mostly live in
   the console.
+- 2026-12-25 (the maintainer, through the coordinator): **real paths, the base injected by the
+  shell, refresh and hard links work, no exceptions.** This replaces both his "just domain" answer
+  and the "-" marker design, which was dropped unbuilt. `besideModule` refuses anything that leaves
+  the origin. Reason: a protocol-relative name (`//evil.example/x.js`) loaded by a trusted script
+  passes `'strict-dynamic'`.
+- 2026-12-25 (this session): **one shared routing harness, framework-neutral**. It takes any page
+  with goto, reload and url (Playwright's fits) and the project's own predicates. Reason: every
+  project runs the same checks, and the harness is itself proved on a fake page with each fault
+  switched on.
+- 2026-12-25 (this session, asked by the coordinator): **Playwright Test 1.66.1 is the one browser
+  runner for the routing checks of every project.** Reasons: the checks need real top-level
+  navigation against a served build, which Vitest's browser mode does not do; the console already
+  uses it; and 1.66.1's browsers are the ones already on the Pis. The library's own component tests
+  stay on Vitest's browser mode, which runs on the same Playwright.
+- 2026-12-25 (the maintainer, by the question tool, through the coordinator): **the routing rule
+  covers user apps too**, so the path helper, the fallback rules and the harness work for an app not
+  hosted in the admin shell. Reason: his rule says "No exceptions".
+- 2026-12-26 (the coordinator, Tir Admin agreeing): **a change's guard is `string | { held }`**,
+  chosen per route by the service's client, additive so no existing client breaks. Reason: only the
+  service knows whether an object is decided or merged, and web standard 1.5 forbids `If-Match`
+  with a tag on a merged object. `NOT_HELD` says "a different version", not "a newer one", since the
+  answering node may be behind.
+- 2026-12-26 (the maintainer, through the coordinator): **the error table stands**: 409 no_majority,
+  503 busy and unavailable not made; 500 internal, 503 timed_out and short_of_majority maybe made; a
+  tag in If-Match on a merged object is 400 invalid. The library answers `made` from the status and
+  code, treating any code it does not know at 5xx as "maybe". Reason: a screen must never invite a
+  second try of a change that may have landed.
+- 2026-12-26 (from the contract): **whoami's `name` is null, never left out**, so the shape stays
+  strict; only POST /session may leave "name" out.
+- 2026-12-26 (the maintainer, through the coordinator): **questions go to Dannan, not to the
+  maintainer**, while that order stands; approvals that are his alone still wait for him.
+- 2026-12-25 (Tir Admin): **the lock's wait is 500 ms, an option given to the session through its
+  constructor**, asked for with a timeout rather than asked once whether free. Reason: an ordinary
+  reload goes on the moment the old page lets go; 500 is a guess, so the reload test measures it.
+  The cost of too short a wait is one redirect to the same screen, never a sign-out.
+- 2026-12-25 (the coordinator, relayed by Tir Admin): **POST /session may leave out "name"; the page
+  then shows the subject**, and the host's tests cover it.
+- 2026-12-25 (the coordinator, relayed by Tir Admin): **G, the narrower form**: a name matching
+  `^~*\.{0,2}$` is written with one more "~", and a decoded value matching `^~+\.{0,2}$` loses one.
+  Reason: "", "." and ".." cannot stand in a path, and the wider form would make an old call for
+  "~bob" reach "bob". Checked one-to-one here and by Tir Admin over 1093 names.
+- 2026-12-25 (the maintainer, relayed by the coordinator): **sessionStorage for all tokens, Lugh's
+  included**, with no redirect on an ordinary reload. The coordinator accepted item 10's handling of
+  a duplicated tab and a lost refresh (the maintainer may still overrule it).
+- 2026-12-25 (this session): **`finishLughSignIn` shows nothing from a query whose state it never
+  made**, Lugh's refusal included. Reason: anyone can write `?error_description=...`, and item 10
+  says the shell shows nothing from such a query.
+- 2026-12-25 (this session): **`checkRouting` takes `session: "none"`, said in so many words**, for
+  a user app with no sign-on. Reason: an optional field would let an admin skip the sign-on checks
+  by leaving it out.
+- 2026-12-25 (the coordinator): **the library builds the shell now**, on `feature/one-look`,
+  unmerged and untagged, while the trial runs. Reason: every admin project builds on it.
+- 2026-12-25 (the coordinator): **queries are not routes and are not checked**. Paging, filters and
+  sort on a list's own path are allowed. Reason: the coordinator corrected his first text, which
+  named "?page=".
 - 2026-12-25 (this session): **tokens named by role**, never by colour, so the light set redefines
   only values.
+- 2026-12-25 (this session): **the library carries Roboto as a dependency**
+  (`@fontsource-variable/roboto`), in a `fonts.css` of its own, loaded by the page. Reason:
+  `@font-face` is ignored in a shadow root.
+- 2026-12-25 (this session): **Playwright pinned to the console's 1.66.1.** Reason: the Pis already
+  hold its browsers, so nothing has to be installed.
+- 2026-12-25 (this session): **the new components use no inline `style`**, for example the field
+  list's `display: contents` is a class. Reason: the coming style check forbids inline styles in
+  projects, and the library follows its own rule.
 - **Fix the 401s, the limits and the deadlines before 0.1.0** (the maintainer, 2026-12-10). Reason: the
   console pins the tag, so each later fix costs a new one.
 - **Public on GitHub, with the history cleaned first** (the maintainer, 2026-12-10). Reason: the console
@@ -256,6 +410,30 @@ The larger plan is the console's: `../tir-admin/TODO/ACTIVE.md`, with the design
   ref by ref; the repo's `user.email` is set so it holds.
 - 2026-12-13: a code edit is made with the Edit tool, not a script (the maintainer's hook); this
   session slipped, and keeps to it from here.
+- 2026-12-26: any 2xx is a change's success, with a JSON body or none (the coordinator). Reason: a
+  merged change short of its spread answers 200 with a body where it would answer 204, and a caller
+  insisting on 204 would call that success a failure.
+- 2026-12-26: `made` is "no" only after a 4xx, or a 5xx busy or unavailable; anything else is
+  "maybe". `madeOf(error)` answers "maybe" for an error that is not an `ApiError` (a lost
+  connection, broken JSON, an abort), rather than wrapping them. Reason (Tir Admin's review): a 2xx
+  not JSON was "no" and invited a second try of a change most likely made; one function lets a
+  screen ask once, and an asker's abort keeps its own type.
+- 2026-12-26: the spread is handed back beside the value (`Versioned.spread`), read from the body's
+  top-level `spread`, else the `Tir-Spread` header; a body holding `spread` alone is no value.
+  Reason: the coordinator's order (body first, header as fallback), and Tir Admin's note that a
+  change typed as answering nothing would otherwise get `{ spread }` as its value. No resource has
+  a top-level `spread` of its own, so a resource keeps it in its value untouched. All three details
+  (none when the spread is reached, `spread` alone with no resource, no resource's own `spread`)
+  approved by the maintainer through the coordinator, 2026-12-26; a request of several writes
+  reports the one with the fewest held.
+- 2026-12-26: `AdminShell` says a short spread itself, watching the client in `ApiContext` through
+  `watchSpread`, a subscription rather than one `onSpread` property. Reason (Tir Admin): each plugin
+  makes its own client and the console never sees its answers, so only what every plugin mounts can
+  say it hosted and standalone alike; a single property would let the shell and a plugin overwrite
+  each other.
+- 2026-12-26: a creation's `Change-Id` is held by the screen (`useChangeId`), never made per call by
+  the client. Reason (Lugh): the id lives as long as the form's submit is retried and is new once the
+  body changes or another creation starts; one per call would make each retry a new creation.
 
 ## Open
 

@@ -12,8 +12,9 @@
 export { BearerEvents, browserFetch, browserTimer, cookieEvents, copyText, webEntropy } from "./adapters/browser";
 export type { Entropy, Events, EventStream, Timer } from "./ports";
 
-export { ApiClient, ApiError, errorOf, type Versioned } from "./lib/api";
-export { when } from "./lib/format";
+export { ApiClient, ApiError, errorOf, madeOf, NOT_HELD, type Evidence, type Guard, type Spread, type Versioned } from "./lib/api";
+export { newChangeId, useChangeId } from "./lib/changeId";
+export { when, whenMs } from "./lib/format";
 export { stepUp, type StepUp } from "./lib/challenge";
 export { challengeOf, finishLughSignIn, lughSignInUrl, type LughCode, type LughSignInConfig } from "./lib/lughSignIn";
 export { visible, type Section } from "./lib/sections";
@@ -27,16 +28,21 @@ export { EventsContext, useEvents, type EventsOptions } from "./hooks/useEvents"
 export { useLoad } from "./hooks/useLoad";
 export { useReading, type Reading } from "./hooks/useReading";
 
-export { Confirm, useConfirm } from "./components/Confirm";
+export { Details, Disclosure, Fields, Preformatted, type Field } from "./components/Blocks";
+export { Confirm, FormDialog, useConfirm } from "./components/Confirm";
 export { DataTable, type Column, type Ordering, type Paging, type Searching } from "./components/DataTable";
 export { DetailPanel, type Detail } from "./components/DetailPanel";
-export { Messages } from "./components/Messages";
-export { NavBar } from "./components/NavBar";
+export { Messages, spreadText } from "./components/Messages";
+export { NavBar, SubNavBar } from "./components/NavBar";
 export { SecretOnce } from "./components/SecretOnce";
+export { SuggestInput } from "./components/SuggestInput";
 export { StatusPill, type Tone } from "./components/StatusPill";
 
 export { AdminShell, type AdminShellProps } from "./layout/AdminShell";
+export { FrameBar, FrameEnded, FramePage } from "./layout/Frame";
+export { AddressError, besideModule } from "./lib/address";
+export { BaseError, basePathOf, pathFrom, readBase, segmentOf } from "./lib/paths";
 export { SignIn } from "./screens/SignIn";
 export { dannanRoutes, dannanSections } from "./screens/Dannan";
 export { Overview } from "./screens/Overview";
-export type { Copy } from "./screens/Reading";
+export { Copyable, Heading, readScopes, refusedText, Shown, type Copy } from "./screens/Reading";

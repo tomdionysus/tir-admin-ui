@@ -1,0 +1,16 @@
+/*
+ *
+ * Tir Admin UI - The Administration Component Library
+ *
+ * Copyright (C) 2026 Tom Cully <mail@tomcully.com>
+ * Licensed under the GNU GPLv3 - see <https://www.gnu.org/licenses/gpl-3.0.html>
+ *
+ */
+
+/* Roboto, carried by the library so that no service names or fetches its own: every weight, upright
+ * and italic, each script's file loaded only when a page uses it. A page imports this once at
+ * document level, the console's and a service's own alike; in a shadow root a font face does
+ * nothing, so a plugin never imports it. */
+
+@import "@fontsource-variable/roboto/wght.css";
+@import "@fontsource-variable/roboto/wght-italic.css";

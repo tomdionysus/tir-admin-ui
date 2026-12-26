@@ -19,6 +19,7 @@ export const HEADER = `//
 `;
 
 export function headerMissing(path: string, text: string): boolean {
+	if (path.endsWith(".html")) return !/^<!doctype html>\n<!--\n/i.test(text) || !text.includes(`<!--\n${HEADER}-->\n`);
 	if (!path.endsWith(".css")) return !text.startsWith(HEADER);
 	const body = HEADER.trimEnd()
 		.split("\n")
@@ -49,6 +50,54 @@ const OUTSIDE: [string, RegExp][] = [
 	["state held by the module", /^(?:export\s+)?(?:let|var)\s/m],
 	["state held by the class", /\bstatic\s+(?!readonly\b)[#\w]+\s*(?:[:=;])/],
 ];
+
+// An address that assumes the root of the host (the maintainer, 2026-12-25), starting "/": a link, a
+// source, a form's action or a stylesheet's url(); one handed to fetch, XMLHttpRequest's open, a
+// dynamic import, an EventSource or a WebSocket; a URL made with no base; or the page's location set
+// to one. A router's `to` is under its basename, and a request's path under its client's base, so
+// neither is one.
+const Q = "[\"'`]\\/";
+const ROOTED = [
+	new RegExp(`\\b(?:href|src|action)\\s*=\\s*\\{?\\s*${Q}`),
+	/\burl\(\s*["']?\//,
+	new RegExp(`(?:\\bfetch|\\bimport|\\bnew\\s+(?:EventSource|WebSocket))\\s*\\(\\s*${Q}`),
+	new RegExp(`\\.open\\s*\\(\\s*["'\`]\\w+["'\`]\\s*,\\s*${Q}`),
+	/\bnew\s+URL\s*\(\s*(["'`])\/[^"'`]*\1\s*\)/,
+	new RegExp(`\\blocation(?:\\.href)?\\s*=\\s*${Q}`),
+	new RegExp(`\\blocation\\.(?:assign|replace)\\s*\\(\\s*${Q}`),
+];
+
+const uncommented = (text: string) =>
+	text
+		.replace(/\/\*[\s\S]*?\*\//g, "")
+		.replace(/<!--[\s\S]*?-->/g, "")
+		.replace(/^\s*\/\/.*$/gm, "");
+
+export function assumesRoot(text: string): boolean {
+	const code = uncommented(text);
+	return ROOTED.some(pattern => pattern.test(code));
+}
+
+// Routing (the maintainer, 2026-12-25): "Proper grown up RESTful paths, no amateur-hour hash or query
+// routing, real paths, path base injection". A screen is a real path, never a fragment or a query
+// value, and a browser router stands on the base the shell hands over, `host.basePath`, never on a
+// fixed one. A fragment for a place in the page ("#section-2") is not a route, and a query paging,
+// filtering or sorting a list on its own path is allowed (the coordinator, 2026-12-25), so queries
+// are not looked at. A memory router, as tests use, has no address and is left alone.
+const ROUTING: [string, RegExp][] = [
+	["a hash router", /\b(?:HashRouter|createHashRouter)\b/],
+	["a hash route", /["'`]#\//],
+	["a fixed base", /\bbasename\s*[:=]\s*\{?\s*["'`]/],
+];
+const BROWSER_ROUTER = /\b(?:createBrowserRouter|BrowserRouter)\b/;
+const ON_BASE_PATH = /\bbasename\s*[:=]\s*\{?\s*[\w.]*\bbasePath\b/;
+
+export function routingFaults(text: string): string[] {
+	const code = uncommented(text);
+	const faults = ROUTING.filter(([, pattern]) => pattern.test(code)).map(([what]) => what);
+	if (BROWSER_ROUTER.test(code) && !ON_BASE_PATH.test(code)) faults.push("a router not on host.basePath");
+	return faults;
+}
 
 // What is wrong with a file that is neither an adapter nor a test.
 export function reachesOutside(text: string): string[] {

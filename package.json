@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./contract": "./src/contract.ts",
+    "./testing/routing": "./src/testing/routing.ts",
     "./styles/*": "./src/styles/*"
   },
   "scripts": {
@@ -25,12 +26,15 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitest/browser-playwright": "5.1.2",
-    "playwright": "1.63.0",
+    "playwright": "1.66.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-router": "7.18.7",
     "typescript": "7.0.2",
     "vite": "8.4.2",
     "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@fontsource-variable/roboto": "6.0.0"
   }
 }
