@@ -167,10 +167,13 @@ export class ApiClient {
 			const asked = stepUp(response.headers.get("www-authenticate"));
 			this.onUnauthorised(asked?.acr, asked?.maxAge);
 		}
+		// Any 2xx is success, with or without a body: a merged change short of its spread answers 200
+		// with one where it would otherwise answer 204.
 		if (response.status === 204) return { value: undefined as T, etag: version };
+		const type = response.headers.get("content-type") ?? "";
+		if (response.ok && !type.startsWith("application/json") && (await response.text()) === "") return { value: undefined as T, etag: version };
 
 		// The service answers JSON on every API path; anything else is not the service.
-		const type = response.headers.get("content-type") ?? "";
 		if (!type.startsWith("application/json")) throw new ApiError(response.status, "not_json", `${url} did not answer JSON`);
 
 		const parsed = await response.json();
